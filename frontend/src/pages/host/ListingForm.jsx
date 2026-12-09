@@ -1,0 +1,193 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import PageHeader from "../../components/PageHeader.jsx";
+import { api } from "../../lib/api.js";
+
+const CATEGORIES = ["Food", "Crafts", "History", "Music", "Nature", "Homestay", "Language", "Tour"];
+const DURATIONS = [
+  { value: 30, label: "30 min" },
+  { value: 60, label: "1 hour" },
+  { value: 90, label: "1.5 hours" },
+  { value: 120, label: "2 hours" },
+  { value: 180, label: "3 hours" },
+  { value: 240, label: "Half day" },
+  { value: 480, label: "Full day" },
+];
+
+const EMPTY = {
+  title: "",
+  category: "",
+  description: "",
+  price: "",
+  duration_minutes: 60,
+  max_guests: 6,
+  image_url: "",
+  vr_url: "",
+};
+
+// Used for both adding a new experience (/host/listings/new) and editing one (/host/listings/:id/edit)
+export default function ListingForm() {
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+  const [form, setForm] = useState(EMPTY);
+  const [status, setStatus] = useState("draft");
+  const [loading, setLoading] = useState(isEdit);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isEdit) return;
+    api(`/experiences/${id}`)
+      .then((exp) => {
+        setForm({
+          title: exp.title,
+          category: exp.category,
+          description: exp.description,
+          price: String(exp.price),
+          duration_minutes: exp.duration_minutes,
+          max_guests: exp.max_guests,
+          image_url: exp.image_url || "",
+          vr_url: exp.vr_url || "",
+        });
+        setStatus(exp.status);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [id, isEdit]);
+
+  const update = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  async function save(publish) {
+    setError("");
+    setSaving(true);
+    const body = {
+      ...form,
+      price: Number(form.price),
+      duration_minutes: Number(form.duration_minutes),
+      max_guests: Number(form.max_guests),
+      image_url: form.image_url.trim() || null,
+      vr_url: form.vr_url.trim() || null,
+    };
+    try {
+      const saved = isEdit
+        ? await api(`/experiences/${id}`, { method: "PUT", body })
+        : await api("/experiences", { method: "POST", body });
+      if (publish && saved.status !== "live") {
+        await api(`/experiences/${saved.id}/status`, { method: "PATCH", body: { status: "live" } });
+      }
+      navigate("/host/listings", { replace: true });
+    } catch (e) {
+      setError(e.message);
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("Delete this experience? This can't be undone.")) return;
+    setSaving(true);
+    try {
+      await api(`/experiences/${id}`, { method: "DELETE" });
+      navigate("/host/listings", { replace: true });
+    } catch (e) {
+      setError(e.message);
+      setSaving(false);
+    }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    save(true);
+  }
+
+  if (loading) return <div className="empty-state">Loading...</div>;
+
+  return (
+    <div className="screen" style={{ background: "var(--white)" }}>
+      <PageHeader title={isEdit ? "Edit experience" : "New experience"} onBack={() => navigate("/host/listings")} />
+
+      <form className="auth" onSubmit={handleSubmit} style={{ paddingTop: 0 }}>
+        <div className="form">
+          <div className="field">
+            <label htmlFor="x-title">Title</label>
+            <input id="x-title" type="text" placeholder="What will visitors do?" value={form.title} onChange={update("title")} minLength={3} maxLength={120} required />
+          </div>
+
+          <div className="field">
+            <label htmlFor="x-cat">Category</label>
+            <select id="x-cat" value={form.category} onChange={update("category")} required>
+              <option value="">Select a category</option>
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="x-desc">Description</label>
+            <textarea id="x-desc" placeholder="Describe the experience and the story behind it" value={form.description} onChange={update("description")} maxLength={2000} />
+          </div>
+
+          <div className="field-row-3">
+            <div className="field">
+              <label htmlFor="x-price">Price (R)</label>
+              <input id="x-price" type="number" inputMode="numeric" min={0} placeholder="0" value={form.price} onChange={update("price")} required />
+            </div>
+            <div className="field">
+              <label htmlFor="x-dur">Duration</label>
+              <select id="x-dur" value={form.duration_minutes} onChange={update("duration_minutes")}>
+                {DURATIONS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="x-guests">Max guests</label>
+              <input id="x-guests" type="number" inputMode="numeric" min={1} max={100} value={form.max_guests} onChange={update("max_guests")} required />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="x-img">
+              Photo link <span className="optional">(optional)</span>
+            </label>
+            <input id="x-img" type="url" placeholder="Paste an image link" value={form.image_url} onChange={update("image_url")} />
+            <span className="field-hint">Photo uploads come next. For now you can paste a link to an image.</span>
+          </div>
+
+          <div className="field">
+            <label htmlFor="x-vr">
+              VR or 360° video link <span className="optional">(optional)</span>
+            </label>
+            <input id="x-vr" type="url" placeholder="Paste a video link" value={form.vr_url} onChange={update("vr_url")} />
+          </div>
+        </div>
+
+        {error && (
+          <div className="form-message error" role="alert" style={{ marginTop: 16 }}>
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 24 }}>
+          <button type="submit" className="btn-primary" disabled={saving} aria-busy={saving}>
+            {saving && <span className="spinner" aria-hidden="true" />}
+            {status === "live" ? "Save changes" : "Save and publish"}
+          </button>
+          {status !== "live" && (
+            <button type="button" className="btn-outline" disabled={saving} onClick={() => save(false)}>
+              Save as draft
+            </button>
+          )}
+          {isEdit && (
+            <button type="button" className="btn-danger-text" disabled={saving} onClick={handleDelete}>
+              Delete experience
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}

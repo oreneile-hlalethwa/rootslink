@@ -1,0 +1,52 @@
+import { Routes, Route } from "react-router-dom";
+import Splash from "./pages/Splash.jsx";
+import Welcome from "./pages/Welcome.jsx";
+import Login from "./pages/Login.jsx";
+import SignupVisitor from "./pages/SignupVisitor.jsx";
+import SignupHost from "./pages/SignupHost.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
+import VisitorHome from "./pages/visitor/Home.jsx";
+import Explore from "./pages/visitor/Explore.jsx";
+import ScanPay from "./pages/visitor/ScanPay.jsx";
+import VisitorWallet from "./pages/visitor/Wallet.jsx";
+import VisitorProfile from "./pages/visitor/Profile.jsx";
+
+import HostHome from "./pages/host/Home.jsx";
+import HostListings from "./pages/host/Listings.jsx";
+import ListingForm from "./pages/host/ListingForm.jsx";
+import HostWallet from "./pages/host/Wallet.jsx";
+import HostInsights from "./pages/host/Insights.jsx";
+import HostProfile from "./pages/host/Profile.jsx";
+
+// Shorthand: only logged-in users with this role can open the page
+const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
+const host = (page) => <ProtectedRoute role="host">{page}</ProtectedRoute>;
+
+export default function App() {
+  return (
+    <div className="app-shell">
+      <Routes>
+        <Route path="/" element={<Splash />} />
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup/visitor" element={<SignupVisitor />} />
+        <Route path="/signup/host" element={<SignupHost />} />
+
+        <Route path="/visitor/home" element={visitor(<VisitorHome />)} />
+        <Route path="/visitor/explore" element={visitor(<Explore />)} />
+        <Route path="/visitor/scan" element={visitor(<ScanPay />)} />
+        <Route path="/visitor/wallet" element={visitor(<VisitorWallet />)} />
+        <Route path="/visitor/profile" element={visitor(<VisitorProfile />)} />
+
+        <Route path="/host/home" element={host(<HostHome />)} />
+        <Route path="/host/listings" element={host(<HostListings />)} />
+        <Route path="/host/listings/new" element={host(<ListingForm />)} />
+        <Route path="/host/listings/:id/edit" element={host(<ListingForm />)} />
+        <Route path="/host/wallet" element={host(<HostWallet />)} />
+        <Route path="/host/insights" element={host(<HostInsights />)} />
+        <Route path="/host/profile" element={host(<HostProfile />)} />
+      </Routes>
+    </div>
+  );
+}

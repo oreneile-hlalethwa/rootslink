@@ -1,0 +1,25 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.routers import experiences, me
+
+app = FastAPI(title="RootsLink API", version="0.1.0")
+
+# Lets the React app (on a different port) call this API from the browser
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(me.router)
+app.include_router(experiences.router)
+
+
+@app.get("/health", tags=["system"])
+def health():
+    """Quick check that the API is running."""
+    return {"status": "ok"}
