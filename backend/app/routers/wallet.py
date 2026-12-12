@@ -9,12 +9,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.models import Card, PaymentRequest, Profile, Transaction, Wallet
+from app.models import Card, PaymentRequest, Post, PostLike, Profile, Transaction, Wallet
 from app.routers.me import _get_or_create_profile, ensure_pay_code
 from app.schemas import (
     CardIn,
@@ -393,3 +393,54 @@ def statement(month: str | None = None, token: dict = Depends(current_user), db:
         count=len(txs),
         transactions=txs,
     )
+
+
+# ---------- host dashboard ----------
+
+SA_TIME = timezone(timedelta(hours=2))  # South Africa is UTC+2 all year (no daylight saving)
+
+
+@router.get("/host/summary")
+def host_summary(token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Real numbers for the host home screen: earnings today, yesterday and this week, payments and likes."""
+    me = _get_or_create_profile(token, db)
+    if me.role != "host":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Hosts only")
+
+    # Days start at midnight South African time, not UTC
+    now = datetime.now(SA_TIME)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    yesterday = today - timedelta(days=1)
+    week = today - timedelta(days=6)
+
+    def earned(start, end=None):
+        query = select(func.coalesce(func.sum(Transaction.amount_cents), 0), func.count()).where(
+            Transaction.user_id == me.id, Transaction.kind == "received", Transaction.created_at >= start
+        )
+        if end is not None:
+            query = query.where(Transaction.created_at < end)
+        total, count = db.execute(query).one()
+        return int(total), int(count)
+
+    today_cents, today_count = earned(today)
+    yesterday_cents, _ = earned(yesterday, today)
+    week_cents, week_count = earned(week)
+    likes = db.scalar(select(func.count()).select_from(PostLike).join(Post, Post.id == PostLike.post_id).where(Post.author_id == me.id))
+    posts = db.scalar(select(func.count()).select_from(Post).where(Post.author_id == me.id))
+    recent = db.scalars(
+        select(Transaction)
+        .where(Transaction.user_id == me.id, Transaction.kind == "received")
+        .order_by(Transaction.created_at.desc())
+        .limit(5)
+    ).all()
+
+    return {
+        "today_cents": today_cents,
+        "today_count": today_count,
+        "yesterday_cents": yesterday_cents,
+        "week_cents": week_cents,
+        "week_count": week_count,
+        "likes": likes,
+        "posts": posts,
+        "recent": [TransactionOut.model_validate(t).model_dump(mode="json") for t in recent],
+    }

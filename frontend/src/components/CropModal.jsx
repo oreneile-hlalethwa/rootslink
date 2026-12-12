@@ -19,14 +19,26 @@ async function cropToFile(src, area, maxSide = 1440) {
   return new File([blob], "photo.jpg", { type: "image/jpeg" });
 }
 
-// Full-screen cropper. aspect 4/5 for posts, 1 for profile pictures (shown as a circle).
-export default function CropModal({ src, aspect = 4 / 5, round = false, title = "Crop photo", onCancel, onDone }) {
+const SHAPES = [
+  { label: "Original", value: "original" },
+  { label: "Square", value: 1 },
+  { label: "Portrait", value: 4 / 5 },
+  { label: "Wide", value: 16 / 9 },
+];
+
+// Full-screen cropper. Posts can pick a shape (Original, Square, Portrait, Wide).
+// Profile pictures pass aspect={1} and round, and get no shape buttons.
+export default function CropModal({ src, aspect, round = false, title = "Crop photo", onCancel, onDone }) {
+  const [shape, setShape] = useState("original");
+  const [natural, setNatural] = useState(1);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const onCropComplete = useCallback((_, pixels) => setArea(pixels), []);
+  const chooseShapes = aspect === undefined;
+  const currentAspect = chooseShapes ? (shape === "original" ? natural : shape) : aspect;
 
   async function done() {
     if (!area) return;
@@ -50,7 +62,8 @@ export default function CropModal({ src, aspect = 4 / 5, round = false, title = 
           image={src}
           crop={crop}
           zoom={zoom}
-          aspect={aspect}
+          aspect={currentAspect}
+          onMediaLoaded={(m) => setNatural(m.naturalWidth / m.naturalHeight)}
           cropShape={round ? "round" : "rect"}
           showGrid={!round}
           onCropChange={setCrop}
@@ -58,6 +71,26 @@ export default function CropModal({ src, aspect = 4 / 5, round = false, title = 
           onCropComplete={onCropComplete}
         />
       </div>
+      {chooseShapes && (
+        <div className="crop-shapes" role="radiogroup" aria-label="Shape">
+          {SHAPES.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              role="radio"
+              aria-checked={shape === s.value}
+              className={`crop-shape ${shape === s.value ? "on" : ""}`}
+              onClick={() => {
+                setShape(s.value);
+                setZoom(1);
+                setCrop({ x: 0, y: 0 });
+              }}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="crop-zoom">
         <ZoomIn size={18} />
         <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Zoom" />

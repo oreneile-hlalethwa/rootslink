@@ -2912,3 +2912,64 @@ img.avatar-img {
   font-size: 11px;
   font-weight: 700;
 }
+
+/* Posts show in their real shape (full width, height follows the photo), but never taller than 4:5 */
+.post .post-media {
+  aspect-ratio: auto;
+  height: auto;
+  min-height: 180px;
+  max-height: min(540px, 125vw);
+  background: #EFE9E1;
+}
+
+.post .post-media img,
+.post .post-media video {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(540px, 125vw);
+  object-fit: contain;
+}
+
+.post .post-media video {
+  background: #111111;
+}
+
+.new-post-preview {
+  aspect-ratio: auto;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.new-post-preview img,
+.new-post-preview video {
+  height: auto;
+  max-height: 70vh;
+}
+
+.crop-shapes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 16px 0;
+}
+
+.crop-shape {
+  height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid #4A4642;
+  border-radius: 999px;
+  background: none;
+  color: #D6D0C8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crop-shape.on {
+  border-color: var(--ochre);
+  background: var(--ochre);
+  color: #1F1F1F;
+}

@@ -11,12 +11,13 @@ import { useToast } from "../../context/ToastContext.jsx";
 const MAX_IMAGE_MB = 10;
 const MAX_VIDEO_MB = 100;
 
-// Host shares a photo (cropped to 4:5 so it fills the feed nicely) or a video, with a caption.
+// Host shares a photo or video with a caption. Photos post as they are, or the host can crop them first.
 export default function NewPost() {
   const navigate = useNavigate();
   const toast = useToast();
   const fileRef = useRef(null);
-  const [original, setOriginal] = useState(null); // picked photo, before cropping
+  const [original, setOriginal] = useState(null); // picked photo, before any cropping
+  const [originalFile, setOriginalFile] = useState(null);
   const [cropping, setCropping] = useState(false);
   const [file, setFile] = useState(null); // what will be uploaded
   const [preview, setPreview] = useState("");
@@ -34,8 +35,6 @@ export default function NewPost() {
       .catch(() => {});
   }, []);
 
-  // Free the memory used by old previews
-  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
   function pick(e) {
     const chosen = e.target.files?.[0];
@@ -53,9 +52,13 @@ export default function NewPost() {
       setFile(chosen);
       setPreview(URL.createObjectURL(chosen));
     } else {
+      // Post the full photo by default; cropping is optional
+      const url = URL.createObjectURL(chosen);
       setType("image");
-      setOriginal(URL.createObjectURL(chosen));
-      setCropping(true);
+      setOriginal(url);
+      setOriginalFile(chosen);
+      setFile(chosen);
+      setPreview(url);
     }
   }
 
@@ -118,7 +121,20 @@ export default function NewPost() {
               {type === "image" && (
                 <button type="button" className="mini-btn" onClick={() => setCropping(true)} disabled={uploading}>
                   <Crop size={14} />
-                  Crop again
+                  Crop
+                </button>
+              )}
+              {type === "image" && file !== originalFile && (
+                <button
+                  type="button"
+                  className="mini-btn"
+                  onClick={() => {
+                    setFile(originalFile);
+                    setPreview(original);
+                  }}
+                  disabled={uploading}
+                >
+                  Use full photo
                 </button>
               )}
               <button type="button" className="mini-btn" onClick={() => fileRef.current.click()} disabled={uploading}>
@@ -181,7 +197,7 @@ export default function NewPost() {
       </main>
 
       {cropping && original && (
-        <CropModal src={original} aspect={4 / 5} title="Crop photo" onCancel={() => setCropping(false)} onDone={cropped} />
+        <CropModal src={original} title="Crop photo" onCancel={() => setCropping(false)} onDone={cropped} />
       )}
     </div>
   );
