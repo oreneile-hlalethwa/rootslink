@@ -28,10 +28,11 @@ export function avatarColour(name = "") {
 
 // Money is stored in cents. money(25000) -> "R250.00", money(-25000, { sign: true }) -> "-R250.00"
 export function money(cents = 0, { sign = false } = {}) {
-  const value = Math.abs(cents) / 100;
-  const text =
-    "R" +
-    value.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/,/g, " ");
+  const abs = Math.abs(Math.round(cents));
+  const rands = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " "); // 12500 -> "12 500"
+  const text = `R${rands}.${String(abs % 100).padStart(2, "0")}`;
   if (!sign) return (cents < 0 ? "-" : "") + text;
   return (cents < 0 ? "-" : "+") + text;
 }
