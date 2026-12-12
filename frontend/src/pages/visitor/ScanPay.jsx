@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, Wallet, Check, BadgeCheck } from "lucide-react";
+import { X, Wallet, BadgeCheck } from "lucide-react";
 import jsQR from "jsqr";
 import { api } from "../../lib/api.js";
+import { unlockAudio } from "../../lib/sounds.js";
+import PaymentResult from "../../components/PaymentResult.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { money, initials } from "../../utils/format.js";
 
@@ -10,6 +12,12 @@ import { money, initials } from "../../utils/format.js";
 function readCode(text) {
   const match = /(RL[A-Z0-9]{6})/i.exec(text || "");
   return match ? match[1].toUpperCase() : null;
+}
+
+// Amount QR codes hold "rootslink:req:<request id>"
+function readRequest(text) {
+  const match = /rootslink:req:([0-9a-f-]{36})/i.exec(text || "");
+  return match ? match[1] : null;
 }
 
 export default function ScanPay() {
@@ -21,14 +29,15 @@ export default function ScanPay() {
   const [cameraState, setCameraState] = useState("starting"); // starting | on | blocked | unsupported
   const [balance, setBalance] = useState(null);
 
-  const [sheet, setSheet] = useState("closed"); // closed | code | confirm | paid
+  const [sheet, setSheet] = useState("closed"); // closed | code | confirm | request | result
+  const [request, setRequest] = useState(null);
+  const [result, setResult] = useState(null); // { ok, title, amount, lines }
   const [codeInput, setCodeInput] = useState("");
   const [payee, setPayee] = useState(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [paid, setPaid] = useState(null);
 
   useEffect(() => {
     api("/wallet")
@@ -48,6 +57,29 @@ export default function ScanPay() {
       setError(err.message);
       setSheet("code");
       setCodeInput(code);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const findRequest = useCallback(async (id) => {
+    scanning.current = false;
+    setError("");
+    setBusy(true);
+    try {
+      const found = await api(`/pay/requests/${id}`);
+      if (found.status !== "pending") {
+        const why = { paid: "This has already been paid.", expired: "This QR has expired. Ask the host for a new one.", cancelled: "The host cancelled this request.", declined: "This payment was declined. Ask the host for a new QR." };
+        setResult({ ok: false, title: "Can't pay this QR", amount: money(found.amount_cents), lines: [why[found.status]] });
+        setSheet("result");
+        return;
+      }
+      setRequest(found);
+      setPayee(found.host);
+      setSheet("request");
+    } catch (err) {
+      setResult({ ok: false, title: "QR not recognised", lines: [err.message] });
+      setSheet("result");
     } finally {
       setBusy(false);
     }
@@ -81,10 +113,12 @@ export default function ScanPay() {
           const ctx = canvas.getContext("2d", { willReadFrequently: true });
           ctx.drawImage(video, 0, 0, w, h);
           const found = jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
-          const code = readCode(found?.data);
-          if (code) {
+          const requestId = readRequest(found?.data);
+          const code = requestId ? null : readCode(found?.data);
+          if (requestId || code) {
             navigator.vibrate?.(60);
-            findHost(code);
+            if (requestId) findRequest(requestId);
+            else findHost(code);
           }
         }, 250);
       })
@@ -95,18 +129,33 @@ export default function ScanPay() {
       clearInterval(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [findHost]);
+  }, [findHost, findRequest]);
 
   function close() {
     setSheet("closed");
     setPayee(null);
+    setRequest(null);
+    setResult(null);
     setAmount("");
     setNote("");
     setError("");
     scanning.current = true;
   }
 
+  function declined(cents) {
+    setResult({
+      ok: false,
+      title: "Payment declined",
+      amount: money(cents),
+      lines: ["Not enough money in your wallet.", "Top up and try again."],
+      topUp: true,
+    });
+    setSheet("result");
+  }
+
+  // Static QR: the visitor types the amount
   async function pay() {
+    unlockAudio();
     setError("");
     const rands = Number(amount);
     if (!rands || rands < 1) {
@@ -114,22 +163,39 @@ export default function ScanPay() {
       return;
     }
     const cents = Math.round(rands * 100);
-    if (balance !== null && cents > balance) {
-      setError("Insufficient funds. Top up your wallet first.");
-      return;
-    }
     setBusy(true);
     try {
       const tx = await api("/pay", { method: "POST", body: { code: payee.code, amount_cents: cents, note } });
-      toast({ amount: money(tx.amount_cents), title: tx.title, detail: note || "QR payment" });
-      setBalance((b) => (b === null ? b : b - cents));
-      setPaid(tx);
-      setSheet("paid");
+      paidOk(tx, cents);
     } catch (err) {
-      setError(err.message === "Insufficient funds" ? "Insufficient funds. Top up your wallet first." : err.message);
+      if (err.message === "Insufficient funds") declined(cents);
+      else setError(err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  // Amount QR: the host set the amount, the visitor just confirms
+  async function payRequest() {
+    unlockAudio();
+    setError("");
+    setBusy(true);
+    try {
+      const tx = await api(`/pay/requests/${request.id}/pay`, { method: "POST" });
+      paidOk(tx, request.amount_cents);
+    } catch (err) {
+      if (err.message === "Insufficient funds") declined(request.amount_cents);
+      else setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function paidOk(tx, cents) {
+    toast({ amount: money(tx.amount_cents), title: tx.title, detail: tx.detail });
+    setBalance((b) => (b === null ? b : b - cents));
+    setResult({ ok: true, title: "Payment confirmed", amount: money(cents), lines: [`Paid to ${payee.full_name}`, `Reference ${tx.reference}`] });
+    setSheet("result");
   }
 
   const corner = (pos) => {
@@ -199,7 +265,7 @@ export default function ScanPay() {
       </div>
 
       {sheet !== "closed" && (
-        <div className="sheet-backdrop" onClick={sheet === "paid" ? undefined : close}>
+        <div className="sheet-backdrop" onClick={sheet === "result" ? undefined : close}>
           <div className="sheet" role="dialog" aria-label="Pay a host" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" />
 
@@ -277,23 +343,49 @@ export default function ScanPay() {
               </>
             )}
 
-            {sheet === "paid" && paid && (
+            {sheet === "request" && request && payee && (
               <>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 0", textAlign: "center" }}>
-                  <div className="check-email-icon" style={{ width: 64, height: 64 }}>
-                    <Check size={32} strokeWidth={2.5} />
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div className="avatar" style={{ background: "#2F5D46", width: 48, height: 48 }}>
+                    {initials(payee.full_name)}
                   </div>
-                  <div style={{ fontFamily: "var(--font-heading)", fontSize: 24, fontWeight: 700 }}>Payment sent</div>
-                  <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
-                    {money(-paid.amount_cents)} paid to {payee.full_name}.
-                    <br />
-                    Reference {paid.reference}
+                  <div style={{ flex: 1 }}>
+                    <div className="post-name" style={{ fontSize: 16 }}>
+                      {payee.full_name}
+                      {payee.verified && <BadgeCheck size={16} fill="#2F5D46" color="#FFFFFF" aria-label="Verified host" />}
+                    </div>
+                    <div className="booking-detail">{[payee.community, payee.province].filter(Boolean).join(", ") || "RootsLink host"}</div>
                   </div>
                 </div>
-                <button type="button" className="btn-dark" style={{ height: 52 }} onClick={() => navigate("/visitor/wallet")}>
-                  Done
+                <div className="receipt-box" style={{ alignItems: "center", textAlign: "center" }}>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{payee.full_name.split(" ")[0]} is asking for</div>
+                  <div className="request-amount">{money(request.amount_cents)}</div>
+                  {request.note && <div style={{ fontSize: 14 }}>{request.note}</div>}
+                </div>
+                {error && (
+                  <div className="form-message error" role="alert">
+                    {error}
+                  </div>
+                )}
+                <button type="button" className="btn-primary" onClick={payRequest} disabled={busy} aria-busy={busy}>
+                  {busy && <span className="spinner" aria-hidden="true" />}
+                  {busy ? "Paying..." : `Confirm and pay ${money(request.amount_cents)}`}
+                </button>
+                <button type="button" className="btn-danger-text" style={{ color: "var(--text-muted)" }} onClick={close}>
+                  Cancel
                 </button>
               </>
+            )}
+
+            {sheet === "result" && result && (
+              <PaymentResult
+                ok={result.ok}
+                title={result.title}
+                amount={result.amount}
+                lines={result.lines}
+                doneLabel={result.ok ? "Done" : result.topUp ? "Top up wallet" : "Scan again"}
+                onDone={() => (result.ok || result.topUp ? navigate("/visitor/wallet") : close())}
+              />
             )}
           </div>
         </div>

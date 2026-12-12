@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Send, ChevronRight, PiggyBank } from "lucide-react";
+import { Download, Send, ChevronRight, PiggyBank, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import WithdrawSheet from "../../components/WithdrawSheet.jsx";
+import RequestSheet from "../../components/RequestSheet.jsx";
 import TransactionList from "../../components/TransactionList.jsx";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -15,6 +16,7 @@ export default function HostWallet() {
   const [wallet, setWallet] = useState(null);
   const [error, setError] = useState("");
   const [withdrawing, setWithdrawing] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const qrRef = useRef(null);
 
   const load = useCallback(() => {
@@ -69,8 +71,16 @@ export default function HostWallet() {
               </button>
             </section>
 
+            <button type="button" className="btn-primary" onClick={() => setRequesting(true)}>
+              <QrCode size={20} />
+              Request an amount
+            </button>
+
             <section className="card" aria-label="Your payment QR code" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
-              <div style={{ fontSize: 15, fontWeight: 700 }}>Show this to visitors to get paid</div>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>Your everyday QR</div>
+                <div className="booking-detail">Visitors scan it and type the amount themselves</div>
+              </div>
               <div className="qr-frame">
                 <QRCodeCanvas ref={qrRef} value={qrValue} size={200} level="M" marginSize={2} fgColor="#1F1F1F" bgColor="#FFFFFF" />
               </div>
@@ -108,6 +118,8 @@ export default function HostWallet() {
           </>
         )}
       </main>
+
+      {requesting && <RequestSheet onClose={() => setRequesting(false)} onPaid={load} />}
 
       {withdrawing && (
         <WithdrawSheet

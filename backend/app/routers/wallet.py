@@ -14,13 +14,15 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.models import Card, Profile, Transaction, Wallet
+from app.models import Card, PaymentRequest, Profile, Transaction, Wallet
 from app.routers.me import _get_or_create_profile, ensure_pay_code
 from app.schemas import (
     CardIn,
     CardOut,
     PayeeOut,
     PayIn,
+    PayRequestIn,
+    PayRequestOut,
     StatementOut,
     SubscribeIn,
     TopUpIn,
@@ -188,13 +190,8 @@ def find_payee(code: str, token: dict = Depends(current_user), db: Session = Dep
     )
 
 
-@router.post("/pay", response_model=TransactionOut)
-def pay_host(data: PayIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
-    """Visitor pays a host from their wallet. The host receives the amount minus the 5% RootsLink fee."""
-    me = _get_or_create_profile(token, db)
-    host = db.scalars(select(Profile).where(Profile.pay_code == data.code.strip().upper())).first()
-    if host is None or host.role != "host":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No host found with that code")
+def _transfer(db: Session, me: Profile, host: Profile, amount_cents: int, note: str, reference: str | None = None) -> Transaction:
+    """Moves money from the visitor's wallet to the host's, minus the 5% fee. Caller commits."""
     if host.id == me.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't pay yourself")
 
@@ -203,19 +200,117 @@ def pay_host(data: PayIn, token: dict = Depends(current_user), db: Session = Dep
     wallets = {first: _wallet(first, db, lock=True), second: _wallet(second, db, lock=True)}
     payer, payee = wallets[me.id], wallets[host.id]
 
-    if payer.balance_cents < data.amount_cents:
+    if payer.balance_cents < amount_cents:
         _insufficient()
 
-    fee = round(data.amount_cents * FEE_RATE)
-    reference = _reference()
-    note = data.note.strip()
-    payer.balance_cents -= data.amount_cents
-    payee.balance_cents += data.amount_cents - fee
-    tx = _record(db, me.id, "payment", -data.amount_cents, f"Paid {host.full_name}", note or "QR payment", reference=reference)
+    fee = round(amount_cents * FEE_RATE)
+    reference = reference or _reference()
+    note = note.strip()
+    payer.balance_cents -= amount_cents
+    payee.balance_cents += amount_cents - fee
+    tx = _record(db, me.id, "payment", -amount_cents, f"Paid {host.full_name}", note or "QR payment", reference=reference)
     _record(
-        db, host.id, "received", data.amount_cents - fee, f"From {me.full_name}",
+        db, host.id, "received", amount_cents - fee, f"From {me.full_name}",
         f"{note or 'QR payment'} · R{fee / 100:.2f} RootsLink fee", fee_cents=fee, reference=reference,
     )
+    return tx
+
+
+@router.post("/pay", response_model=TransactionOut)
+def pay_host(data: PayIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Visitor pays a host any amount from their wallet (static QR or typed host code)."""
+    me = _get_or_create_profile(token, db)
+    host = db.scalars(select(Profile).where(Profile.pay_code == data.code.strip().upper())).first()
+    if host is None or host.role != "host":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No host found with that code")
+    tx = _transfer(db, me, host, data.amount_cents, data.note)
+    db.commit()
+    db.refresh(tx)
+    return tx
+
+
+# ---------- payment requests: host sets the amount, visitor scans and confirms ----------
+
+REQUEST_MINUTES = 15  # an amount QR stops working after this
+
+
+def _request_out(req: PaymentRequest, host: Profile | None = None) -> PayRequestOut:
+    out = PayRequestOut.model_validate(req)
+    if req.status == "pending" and req.created_at < datetime.now(timezone.utc) - timedelta(minutes=REQUEST_MINUTES):
+        out.status = "expired"
+    if host is not None:
+        out.host = PayeeOut(
+            code=host.pay_code,
+            full_name=host.full_name,
+            community=host.community,
+            province=host.province,
+            verified=host.verification_status == "verified",
+        )
+    return out
+
+
+@router.post("/pay/requests", response_model=PayRequestOut, status_code=status.HTTP_201_CREATED)
+def create_request(data: PayRequestIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    me = _get_or_create_profile(token, db)
+    if me.role != "host":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts can request payments")
+    req = PaymentRequest(host_id=me.id, amount_cents=data.amount_cents, note=data.note.strip())
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return _request_out(req)
+
+
+@router.get("/pay/requests/{request_id}", response_model=PayRequestOut)
+def get_request(request_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """The visitor reads it after scanning; the host checks it every few seconds to see when it's paid."""
+    _get_or_create_profile(token, db)
+    req = db.get(PaymentRequest, request_id)
+    if req is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This payment QR isn't valid")
+    return _request_out(req, db.get(Profile, req.host_id))
+
+
+@router.post("/pay/requests/{request_id}/cancel", response_model=PayRequestOut)
+def cancel_request(request_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    me = _get_or_create_profile(token, db)
+    req = db.get(PaymentRequest, request_id)
+    if req is None or req.host_id != me.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found")
+    if req.status == "pending":
+        req.status = "cancelled"
+        db.commit()
+    return _request_out(req)
+
+
+@router.post("/pay/requests/{request_id}/pay", response_model=TransactionOut)
+def pay_request(request_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Visitor confirms the exact amount the host asked for. Can only be paid once."""
+    me = _get_or_create_profile(token, db)
+    req = db.scalars(select(PaymentRequest).where(PaymentRequest.id == request_id).with_for_update()).first()
+    if req is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This payment QR isn't valid")
+    current = _request_out(req).status
+    if current != "pending":
+        messages = {"paid": "This has already been paid", "declined": "This payment was declined. Ask the host for a new QR", "cancelled": "The host cancelled this request", "expired": "This QR has expired. Ask the host for a new one"}
+        raise HTTPException(status.HTTP_409_CONFLICT, messages[current])
+
+    host = db.get(Profile, req.host_id)
+    try:
+        tx = _transfer(db, me, host, req.amount_cents, req.note)
+    except HTTPException as err:
+        if err.status_code == status.HTTP_402_PAYMENT_REQUIRED:
+            # Not enough money: mark it declined so the host's screen shows it too
+            db.rollback()
+            req = db.get(PaymentRequest, request_id)
+            req.status = "declined"
+            req.paid_by_name = me.full_name
+            db.commit()
+        raise
+    req.status = "paid"
+    req.paid_by_name = me.full_name
+    req.reference = tx.reference
+    req.paid_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(tx)
     return tx

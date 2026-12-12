@@ -2240,3 +2240,171 @@ a.banner {
 .screen-body.host-body {
   padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
+
+/* ---------- Amount QR and payment result ---------- */
+.btn-primary svg {
+  flex-shrink: 0;
+}
+
+.keypad-display {
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.keypad-display span {
+  font-size: 26px;
+  margin-right: 4px;
+  color: var(--text-muted);
+}
+
+.note-input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.key {
+  height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cream);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.key:active {
+  background: #EFE6DA;
+  transform: scale(0.97);
+}
+
+.request-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.request-amount {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.qr-pulse {
+  animation: qr-pulse 2s ease-in-out infinite;
+}
+
+@keyframes qr-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(176, 78, 38, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(176, 78, 38, 0); }
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.pay-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+
+.pay-result-icon {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  margin-bottom: 8px;
+  animation: result-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.pay-result-icon.ok {
+  background: var(--green);
+  box-shadow: 0 0 0 10px var(--green-soft);
+}
+
+.pay-result-icon.fail {
+  background: #C0392B;
+  box-shadow: 0 0 0 10px #FBE5E2;
+  animation: result-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, shake 0.4s 0.45s ease;
+}
+
+.pay-result-icon svg {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: draw 0.45s 0.25s ease forwards;
+}
+
+@keyframes result-pop {
+  from { transform: scale(0.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  75% { transform: translateX(-4px); }
+}
+
+.pay-result-title {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.pay-result-amount {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.pay-result-amount.fail {
+  color: #C0392B;
+  text-decoration: line-through;
+}
+
+.pay-result-line {
+  font-size: 14px;
+  color: var(--text-muted);
+}

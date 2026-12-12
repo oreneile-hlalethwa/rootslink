@@ -168,3 +168,21 @@ class StatementOut(BaseModel):
     net_cents: int
     count: int
     transactions: list[TransactionOut]
+
+
+class PayRequestIn(BaseModel):
+    amount_cents: int = Field(ge=100, le=1_000_000)  # R1 to R10 000
+    note: str = Field(default="", max_length=120)
+
+
+class PayRequestOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    amount_cents: int
+    note: str
+    status: str  # pending, paid, declined, cancelled, expired
+    paid_by_name: str | None = None
+    reference: str | None = None
+    created_at: datetime
+    host: PayeeOut | None = None
