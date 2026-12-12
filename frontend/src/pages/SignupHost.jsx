@@ -107,6 +107,13 @@ export default function SignupHost() {
       return;
     }
 
+    // Supabase doesn't return an error for an email that is already used (so strangers can't check
+    // which emails have accounts). Instead the user comes back with no identities.
+    if (data.user && data.user.identities?.length === 0) {
+      setError("This email already has a RootsLink account. Log in instead, or use a different email.");
+      return;
+    }
+
     if (!data.session) {
       setCheckEmail(true);
       return;
@@ -217,10 +224,15 @@ export default function SignupHost() {
         {step === 3 && (
           <>
             <div className="field">
-              <label htmlFor="h-id">SA ID number</label>
-              <input id="h-id" type="text" inputMode="numeric" maxLength={13} placeholder="Enter your ID number" value={form.idNumber} onChange={update("idNumber")} required />
+              <label htmlFor="h-id">
+                SA ID number <span className="optional">(optional for now)</span>
+              </label>
+              <input id="h-id" type="text" inputMode="numeric" maxLength={13} placeholder="Enter your ID number" value={form.idNumber} onChange={update("idNumber")} />
             </div>
 
+            <div className="field-hint" style={{ marginTop: 0 }}>
+              ID photo and selfie are optional for now. You can add them later from your profile to get verified.
+            </div>
             <div className="field-row">
               <label className={`upload-box ${idPhoto ? "has-file" : ""}`}>
                 <input type="file" accept="image/*" onChange={(e) => setIdPhoto(e.target.files[0] || null)} />
@@ -235,8 +247,10 @@ export default function SignupHost() {
             </div>
 
             <div className="field">
-              <label htmlFor="h-payout">Payout cellphone or bank account</label>
-              <input id="h-payout" type="text" placeholder="Where should we send your money?" value={form.payout} onChange={update("payout")} required />
+              <label htmlFor="h-payout">
+                Payout cellphone or bank account <span className="optional">(optional for now)</span>
+              </label>
+              <input id="h-payout" type="text" placeholder="Where should we send your money?" value={form.payout} onChange={update("payout")} />
             </div>
             <div className="field">
               <label htmlFor="h-reg">

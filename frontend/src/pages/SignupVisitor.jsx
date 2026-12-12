@@ -80,6 +80,13 @@ export default function SignupVisitor() {
       return;
     }
 
+    // Supabase doesn't return an error for an email that is already used (so strangers can't check
+    // which emails have accounts). Instead the user comes back with no identities.
+    if (data.user && data.user.identities?.length === 0) {
+      setError("This email already has a RootsLink account. Log in instead, or use a different email.");
+      return;
+    }
+
     // With email confirmation on, there is no session yet: ask them to check their inbox
     if (!data.session) {
       setCheckEmail(true);

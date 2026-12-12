@@ -38,6 +38,17 @@ export default function Login() {
 
     // Send the user to the home screen of the role they signed up with
     const accountRole = data.user?.user_metadata?.role === "host" ? "host" : "visitor";
+
+    // One email = one account type. Stop a visitor logging in on the Host tab (and the other way round).
+    if (accountRole !== role) {
+      await supabase.auth.signOut();
+      setStatus("idle");
+      setError(
+        `This email is registered as a ${accountRole}. Switch to the ${accountRole === "host" ? "Host" : "Visitor"} tab to log in, or sign up as a ${role} with a different email.`
+      );
+      return;
+    }
+
     setStatus("done");
     setTimeout(() => navigate(`/${accountRole}/home`, { replace: true }), 700);
   }
