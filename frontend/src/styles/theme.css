@@ -3404,3 +3404,37 @@ img.avatar-img {
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* Chat stays pinned to the screen like WhatsApp: top bar at the top, message box at the bottom,
+   only the messages scroll. Stops iPhone Safari from leaving the page scrolled after the keyboard closes. */
+.chat-screen {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  height: auto;
+  overflow: hidden;
+}
+
+.chat-body {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-head,
+.chat-foot,
+.request-bar,
+.chat-notice {
+  flex-shrink: 0;
+}
+
+/* iPhones zoom into any text box smaller than 16px, which makes the screen jump. Keep message boxes at 16px. */
+.chat-form input,
+.comment-input,
+.note-input {
+  font-size: 16px;
+}
