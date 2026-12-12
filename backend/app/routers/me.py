@@ -1,6 +1,8 @@
+import secrets
 import uuid
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
@@ -9,6 +11,18 @@ from app.models import Profile
 from app.schemas import ProfileOut, ProfileUpdate
 
 router = APIRouter(prefix="/me", tags=["profile"])
+
+
+def ensure_pay_code(profile: Profile, db: Session) -> None:
+    """Gives a host a unique code for their payment QR, like RLK7M2QX."""
+    if profile.pay_code:
+        return
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easier to type
+    while True:
+        code = "RL" + "".join(secrets.choice(alphabet) for _ in range(6))
+        if not db.scalars(select(Profile).where(Profile.pay_code == code)).first():
+            profile.pay_code = code
+            return
 
 
 def _get_or_create_profile(token: dict, db: Session) -> Profile:
@@ -34,6 +48,8 @@ def _get_or_create_profile(token: dict, db: Session) -> Profile:
         languages=meta.get("languages"),
         verification_status="pending" if role == "host" else None,
     )
+    if role == "host":
+        ensure_pay_code(profile, db)
     db.add(profile)
     db.commit()
     db.refresh(profile)

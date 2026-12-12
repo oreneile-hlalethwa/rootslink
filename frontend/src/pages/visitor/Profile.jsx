@@ -4,7 +4,7 @@ import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import MenuRow from "../../components/MenuRow.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { initials, avatarColour } from "../../utils/format.js";
+import { initials, avatarColour, shortDate } from "../../utils/format.js";
 
 export default function VisitorProfile() {
   const navigate = useNavigate();
@@ -50,7 +50,12 @@ export default function VisitorProfile() {
           <MenuRow Icon={Ticket} label="My trips" />
           <MenuRow Icon={Heart} label="Saved experiences" />
           <MenuRow Icon={Receipt} label="Payment history" onClick={() => navigate("/visitor/wallet")} />
-          <MenuRow Icon={Crown} label="RootsLink Premium" detail="Not active" />
+          <MenuRow
+            Icon={Crown}
+            label="RootsLink Premium"
+            detail={profile?.premium_until && new Date(profile.premium_until) > new Date() ? `Active until ${shortDate(profile.premium_until)}` : "Not active"}
+            onClick={() => navigate("/visitor/wallet")}
+          />
           <MenuRow Icon={CircleHelp} label="Help and support" />
         </section>
 

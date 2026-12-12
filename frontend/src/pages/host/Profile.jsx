@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Settings, MapPin, ShieldAlert, ShieldCheck, ChevronRight, BookOpen, Landmark, Star, CircleHelp, LogOut } from "lucide-react";
+import { Settings, MapPin, ShieldAlert, ShieldCheck, ChevronRight, BookOpen, Landmark, Star, PiggyBank, CircleHelp, LogOut } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import MenuRow from "../../components/MenuRow.jsx";
@@ -73,6 +73,7 @@ export default function HostProfile() {
 
         <section className="menu-card">
           <MenuRow Icon={BookOpen} label="Community history" />
+          <MenuRow Icon={PiggyBank} label="Money hub" detail="Statements" onClick={() => navigate("/host/money")} />
           <MenuRow Icon={Landmark} label="Payout details" />
           <MenuRow Icon={Star} label="Reviews" />
           <MenuRow Icon={CircleHelp} label="Help and support" />

@@ -18,6 +18,7 @@ import ListingForm from "./pages/host/ListingForm.jsx";
 import HostWallet from "./pages/host/Wallet.jsx";
 import HostInsights from "./pages/host/Insights.jsx";
 import HostProfile from "./pages/host/Profile.jsx";
+import HostMoney from "./pages/host/Money.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/host/wallet" element={host(<HostWallet />)} />
         <Route path="/host/insights" element={host(<HostInsights />)} />
         <Route path="/host/profile" element={host(<HostProfile />)} />
+        <Route path="/host/money" element={host(<HostMoney />)} />
       </Routes>
     </div>
   );

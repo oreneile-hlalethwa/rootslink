@@ -1717,3 +1717,526 @@ button {
   display: flex;
   justify-content: space-between;
 }
+
+/* ---------- Money: notification, sheets, cards, statement ---------- */
+
+/* 3 second bank-style notification */
+.toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 60;
+  width: calc(100% - 24px);
+  max-width: 406px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(31, 31, 31, 0.94);
+  color: #FFFFFF;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  animation: toast-life 3s ease forwards;
+}
+
+@keyframes toast-life {
+  0% { transform: translate(-50%, -130%); opacity: 0; }
+  10% { transform: translate(-50%, 0); opacity: 1; }
+  88% { transform: translate(-50%, 0); opacity: 1; }
+  100% { transform: translate(-50%, -130%); opacity: 0; }
+}
+
+.toast-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--terracotta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #BDB6AD;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.toast-title {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.toast-amount {
+  color: #F3B9A2;
+  font-weight: 700;
+}
+
+.toast-amount.in {
+  color: #8FD3AC;
+}
+
+.toast-detail {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #D6D0C8;
+}
+
+/* Bottom sheet extras */
+.sheet {
+  max-height: 92vh;
+  overflow-y: auto;
+  animation: sheet-up 0.28s ease;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.amount-input {
+  font-size: 24px !important;
+  font-weight: 700;
+}
+
+.code-input {
+  font-size: 22px !important;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.option.active {
+  border-color: var(--terracotta);
+  background: #FBF1EC;
+}
+
+.option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select-plain {
+  height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  font: inherit;
+  font-size: 15px;
+}
+
+.secure-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.premium-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #1F1F1F;
+  color: #FFFFFF;
+}
+
+.premium-hero svg {
+  color: var(--ochre);
+}
+
+.perk-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.perk-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.perk-list svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+/* Animated bank card */
+.card-3d {
+  perspective: 1000px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  aspect-ratio: 1.586;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1), background 0.4s;
+  --card-a: #2F5D46;
+  --card-b: #1C3A2B;
+}
+
+.card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-inner.brand-visa { --card-a: #1F3A8A; --card-b: #0F1E4F; }
+.card-inner.brand-mastercard { --card-a: #B04E26; --card-b: #5E2410; }
+.card-inner.brand-amex { --card-a: #2C6E85; --card-b: #163847; }
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  padding: 20px;
+  border-radius: 18px;
+  color: #FFFFFF;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.18), transparent 45%),
+    linear-gradient(135deg, var(--card-a), var(--card-b));
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.card-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: card-shine 3.5s ease-in-out infinite;
+}
+
+@keyframes card-shine {
+  60%, 100% { transform: translateX(100%); }
+}
+
+.card-back {
+  transform: rotateY(180deg);
+  padding: 20px 0;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.card-chip {
+  width: 42px;
+  height: 32px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #F3D27A, #C99A2E);
+}
+
+.card-brand {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.card-number {
+  font-family: "Space Grotesk", monospace;
+  font-size: clamp(16px, 5.4vw, 21px);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.card-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+
+.card-value {
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-stripe {
+  height: 42px;
+  background: #111111;
+}
+
+.card-cvv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.card-signature {
+  flex: 1;
+  height: 36px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, #FFFFFF, #FFFFFF 6px, #EDE7DF 6px, #EDE7DF 12px);
+}
+
+.card-cvv {
+  min-width: 56px;
+  height: 36px;
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: #1F1F1F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.card-back-note {
+  padding: 0 20px;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.card-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+}
+
+.saved-card {
+  flex: 0 0 82%;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.saved-card .card-3d {
+  margin: 0;
+}
+
+/* Host QR */
+.qr-frame {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #FFFFFF;
+  line-height: 0;
+}
+
+.pay-code {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+a.banner {
+  text-decoration: none;
+}
+
+/* Money hub statement */
+.statement {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.month-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.month-switch .icon-btn:disabled {
+  opacity: 0.3;
+}
+
+.statement-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.statement-grid > div {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.statement-grid b {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.statement-grid b.in,
+.statement-table td.in {
+  color: var(--green);
+}
+
+.statement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.statement-table th {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.statement-table td {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.statement-table td:first-child {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.statement-table td:last-child {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.statement-ref {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.insight-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.insight-row svg {
+  color: var(--terracotta);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.print-only {
+  display: none;
+}
+
+/* Printing the Money hub gives a clean statement that can be saved as PDF */
+@media print {
+  .no-print,
+  .page-header,
+  .bottom-nav,
+  .toast {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .app-shell,
+  .screen,
+  .screen-body {
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+
+  .statement {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .statement-letterhead {
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+    border-bottom: 2px solid var(--terracotta);
+    font-size: 14px;
+  }
+}
+
+/* Fix: .host-body's padding was hiding the last item behind the bottom nav */
+.screen-body,
+.screen-body.host-body {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}

@@ -25,3 +25,19 @@ export function avatarColour(name = "") {
   for (const ch of name) sum += ch.charCodeAt(0);
   return AVATAR_COLOURS[sum % AVATAR_COLOURS.length];
 }
+
+// Money is stored in cents. money(25000) -> "R250.00", money(-25000, { sign: true }) -> "-R250.00"
+export function money(cents = 0, { sign = false } = {}) {
+  const value = Math.abs(cents) / 100;
+  const text =
+    "R" +
+    value.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/,/g, " ");
+  if (!sign) return (cents < 0 ? "-" : "") + text;
+  return (cents < 0 ? "-" : "+") + text;
+}
+
+export const shortDate = (iso) =>
+  new Date(iso).toLocaleDateString("en-ZA", { day: "numeric", month: "short" });
+
+export const dateTime = (iso) =>
+  new Date(iso).toLocaleString("en-ZA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

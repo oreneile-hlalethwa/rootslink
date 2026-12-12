@@ -1,92 +1,124 @@
-import { useState } from "react";
-import { Settings, Download, Send, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Download, Send, ChevronRight, PiggyBank } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
-import QrPlaceholder from "../../components/QrPlaceholder.jsx";
-
-// Sample data until the wallet is connected to the backend.
-// Amounts are after the 5% RootsLink fee (R500 booking = R475 to the host).
-const START_BALANCE = 3420;
-const PAYMENTS = [
-  { id: 1, title: "Emma Clarke", detail: "Cooking class · Today 10:00", amount: 475 },
-  { id: 2, title: "Thabo Mokoena", detail: "Beadwork workshop · Yesterday", amount: 238 },
-];
+import WithdrawSheet from "../../components/WithdrawSheet.jsx";
+import TransactionList from "../../components/TransactionList.jsx";
+import { api } from "../../lib/api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { money } from "../../utils/format.js";
 
 export default function HostWallet() {
-  const [withdrawn, setWithdrawn] = useState(false);
+  const { fullName } = useAuth();
+  const [wallet, setWallet] = useState(null);
+  const [error, setError] = useState("");
+  const [withdrawing, setWithdrawing] = useState(false);
+  const qrRef = useRef(null);
 
-  const activity = withdrawn
-    ? [{ id: 0, title: "Withdrawal", detail: "To your bank account · Just now", amount: -START_BALANCE }, ...PAYMENTS]
-    : PAYMENTS;
+  const load = useCallback(() => {
+    api("/wallet")
+      .then(setWallet)
+      .catch((err) => setError(err.message));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const qrValue = wallet?.pay_code ? `rootslink:pay:${wallet.pay_code}` : "";
+
+  // Saves the QR as an image so the host can print it and stick it up at their stall or homestay
+  function saveQr() {
+    const canvas = qrRef.current;
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `rootslink-pay-${wallet.pay_code}.png`;
+    link.click();
+  }
+
+  async function shareCode() {
+    const text = `Pay ${fullName || "me"} on RootsLink with host code ${wallet.pay_code}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "RootsLink payment code", text });
+      else await navigator.clipboard.writeText(text);
+    } catch {
+      // The person closed the share menu
+    }
+  }
 
   return (
     <div className="screen">
-      <PageHeader title="Wallet">
-        <button type="button" className="icon-btn" aria-label="Wallet settings">
-          <Settings size={22} />
-        </button>
-      </PageHeader>
+      <PageHeader title="Wallet" />
 
       <main className="screen-body host-body">
-        <section className="card" aria-label="Balance" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px" }}>
-          <div>
-            <div className="earn-label">Available balance</div>
-            <div className="earn-amount" style={{ fontSize: 32 }}>
-              R{withdrawn ? 0 : START_BALANCE.toLocaleString("en-ZA")}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="qr-btn"
-            style={{ background: withdrawn ? "var(--green)" : "var(--text)" }}
-            onClick={() => setWithdrawn(true)}
-            disabled={withdrawn}
-          >
-            {withdrawn ? "Sent to bank" : "Withdraw"}
-          </button>
-        </section>
+        {error && <div className="form-message error">{error}</div>}
+        {!wallet && !error && <div className="empty-state">Loading your wallet...</div>}
 
-        <section className="card" aria-label="Your payment QR code" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
-          <div style={{ fontSize: 15, fontWeight: 700 }}>Show this to visitors to get paid</div>
-          <QrPlaceholder />
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="mini-btn" style={{ height: 40, borderRadius: 999, padding: "0 14px" }}>
-              <Download size={16} />
-              Save to print
-            </button>
-            <button type="button" className="mini-btn" style={{ height: 40, borderRadius: 999, padding: "0 14px" }}>
-              <Send size={16} />
-              Share
-            </button>
-          </div>
-        </section>
-
-        <section aria-label="Recent activity" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div className="section-head">
-            <h2>Recent activity</h2>
-            <a href="#" className="link" style={{ fontSize: 13 }}>
-              See all
-            </a>
-          </div>
-          {activity.map((p) => {
-            const incoming = p.amount > 0;
-            return (
-              <div key={p.id} className="tx">
-                <div className={`tx-icon ${incoming ? "in" : ""}`}>
-                  {incoming ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="booking-name">{p.title}</div>
-                  <div className="booking-detail">{p.detail}</div>
-                </div>
-                <div className={`tx-amount ${incoming ? "in" : ""}`}>
-                  {incoming ? "+" : "-"}R{Math.abs(p.amount).toLocaleString("en-ZA")}
+        {wallet && (
+          <>
+            <section className="card" aria-label="Balance" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px" }}>
+              <div>
+                <div className="earn-label">Available balance</div>
+                <div className="earn-amount" style={{ fontSize: 32 }}>
+                  {money(wallet.balance_cents)}
                 </div>
               </div>
-            );
-          })}
-        </section>
+              <button type="button" className="qr-btn" onClick={() => setWithdrawing(true)} disabled={wallet.balance_cents < 1000}>
+                Withdraw
+              </button>
+            </section>
+
+            <section className="card" aria-label="Your payment QR code" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>Show this to visitors to get paid</div>
+              <div className="qr-frame">
+                <QRCodeCanvas ref={qrRef} value={qrValue} size={200} level="M" marginSize={2} fgColor="#1F1F1F" bgColor="#FFFFFF" />
+              </div>
+              <div className="pay-code">{wallet.pay_code}</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="mini-btn" style={{ height: 40, borderRadius: 999, padding: "0 14px" }} onClick={saveQr}>
+                  <Download size={16} />
+                  Save to print
+                </button>
+                <button type="button" className="mini-btn" style={{ height: 40, borderRadius: 999, padding: "0 14px" }} onClick={shareCode}>
+                  <Send size={16} />
+                  Share code
+                </button>
+              </div>
+            </section>
+
+            <Link to="/host/money" className="banner dark">
+              <span className="banner-icon" style={{ background: "#E0A526", color: "#1F1F1F" }}>
+                <PiggyBank size={20} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <b>Money hub</b>
+                <br />
+                Statements, savings goal and money tips
+              </span>
+              <ChevronRight size={18} />
+            </Link>
+
+            <section aria-label="Recent activity" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="section-head">
+                <h2>Recent activity</h2>
+              </div>
+              <TransactionList transactions={wallet.transactions} empty="No payments yet. Visitors pay you by scanning your QR." />
+            </section>
+          </>
+        )}
       </main>
+
+      {withdrawing && (
+        <WithdrawSheet
+          balanceCents={wallet.balance_cents}
+          onClose={() => setWithdrawing(false)}
+          onDone={() => {
+            setWithdrawing(false);
+            load();
+          }}
+        />
+      )}
 
       <BottomNav role="host" />
     </div>
