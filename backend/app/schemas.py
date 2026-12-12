@@ -281,3 +281,76 @@ class ShareOut(BaseModel):
     post: PostOut
     seen: bool
     created_at: datetime
+
+
+# ---------- Messages and notifications ----------
+
+class PostPreview(BaseModel):
+    id: uuid.UUID
+    media_url: str
+    media_type: str
+    caption: str
+    author_name: str
+    author_verified: bool
+
+
+class ExperiencePreview(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    price: int
+    category: str
+
+
+class MessageIn(BaseModel):
+    body: str = Field(default="", max_length=2000)
+    post_id: uuid.UUID | None = None
+    experience_id: uuid.UUID | None = None
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    sender_id: uuid.UUID
+    deleted: bool = False
+    body: str
+    post: PostPreview | None = None
+    experience: ExperiencePreview | None = None
+    created_at: datetime
+
+
+class ChatSummary(BaseModel):
+    other: UserSummary
+    status: str  # active or request
+    request_to_me: bool
+    last_preview: str
+    last_message_at: datetime | None
+    last_from_me: bool
+    unread: bool
+
+
+class ChatOut(BaseModel):
+    other: UserSummary
+    exists: bool
+    status: str | None = None
+    request_to_me: bool = False
+    can_send: bool
+    reason: str = ""
+    blocked_by_me: bool = False
+    can_delete: bool = False  # only chats between two visitors; chats with hosts are kept to protect against scams
+    other_read_at: datetime | None = None
+    messages: list[MessageOut]
+
+
+class ReportIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    text: str
+    actor: UserSummary | None = None
+    post: PostPreview | None = None
+    read: bool
+    created_at: datetime

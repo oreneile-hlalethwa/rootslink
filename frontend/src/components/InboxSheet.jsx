@@ -1,48 +1,62 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Heart, MessageCircle, AtSign, Send, Wallet } from "lucide-react";
 import BottomSheet from "./BottomSheet.jsx";
 import Avatar from "./Avatar.jsx";
 import { api } from "../lib/api.js";
 import { sized } from "../lib/upload.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo } from "../utils/format.js";
 
-// Posts other people sent you. Opening it marks them as seen.
+const ICONS = { like: Heart, comment: MessageCircle, mention: AtSign, share: Send, payment: Wallet };
+
+// The bell: likes, comments, tags, shared posts and payments. Opening it marks them as read.
 export default function InboxSheet({ onClose }) {
   const navigate = useNavigate();
-  const [shares, setShares] = useState(null);
+  const { role } = useAuth();
+  const [items, setItems] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/shares")
+    api("/notifications")
       .then((list) => {
-        setShares(list);
-        api("/shares/seen", { method: "POST" }).catch(() => {});
+        setItems(list);
+        api("/notifications/read", { method: "POST" }).catch(() => {});
       })
       .catch((err) => setError(err.message));
   }, []);
 
+  function open(n) {
+    onClose();
+    if (n.post) navigate(`/post/${n.post.id}`);
+    else if (n.kind === "payment") navigate(`/${role}/wallet`);
+  }
+
   return (
-    <BottomSheet title="Shared with you" onClose={onClose}>
+    <BottomSheet title="Notifications" onClose={onClose}>
       {error && <div className="form-message error">{error}</div>}
-      {shares === null && !error && <div className="empty-state">Loading...</div>}
-      {shares?.length === 0 && <div className="empty-state">Nothing yet. When someone shares a post with you, it shows up here.</div>}
+      {items === null && !error && <div className="empty-state">Loading...</div>}
+      {items?.length === 0 && <div className="empty-state">Nothing yet. Likes, comments, tags, shared posts and payments show up here.</div>}
       <div className="inbox-list">
-        {shares?.map((s) => (
-          <button key={s.id} type="button" className={`inbox-row ${s.seen ? "" : "unseen"}`} onClick={() => navigate(`/post/${s.post.id}`)}>
-            <Avatar name={s.sender.full_name} url={s.sender.avatar_url} size={40} />
-            <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-              <span className="comment-body">
-                <b>{s.sender.full_name}</b> sent you a post by {s.post.author.full_name}
+        {items?.map((n) => {
+          const Icon = ICONS[n.kind] || Heart;
+          return (
+            <button key={n.id} type="button" className={`inbox-row ${n.read ? "" : "unseen"}`} onClick={() => open(n)}>
+              <span className="notif-avatar">
+                <Avatar name={n.actor?.full_name || "RootsLink"} url={n.actor?.avatar_url} size={42} />
+                <span className={`notif-kind ${n.kind}`}>
+                  <Icon size={11} strokeWidth={3} />
+                </span>
               </span>
-              <span className="comment-time">{timeAgo(s.created_at)}</span>
-            </span>
-            {s.post.media_type === "image" ? (
-              <img className="inbox-thumb" src={sized(s.post.media_url, 120)} alt="" />
-            ) : (
-              <video className="inbox-thumb" src={s.post.media_url} muted playsInline preload="metadata" />
-            )}
-          </button>
-        ))}
+              <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+                <span className="comment-body">{n.text}</span>
+                <span className="comment-time">{timeAgo(n.created_at)}</span>
+              </span>
+              {n.post && n.post.media_type === "image" && <img className="inbox-thumb" src={sized(n.post.media_url, 120)} alt="" />}
+              {n.post && n.post.media_type === "video" && <video className="inbox-thumb" src={n.post.media_url} muted playsInline preload="metadata" />}
+            </button>
+          );
+        })}
       </div>
     </BottomSheet>
   );

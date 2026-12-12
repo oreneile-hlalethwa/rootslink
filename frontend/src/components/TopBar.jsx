@@ -6,22 +6,27 @@ import { api } from "../lib/api.js";
 import InboxSheet from "./InboxSheet.jsx";
 
 // Logo on the left, icons on the right. Hosts get a "Host" badge and no search.
-// The bell shows posts people shared with you, with a dot when there's something new.
+// Bell = notifications, speech bubble = messages. Both show a red count when something is new.
 export default function TopBar({ role = "visitor" }) {
   const isHost = role === "host";
   const { signOut } = useAuth();
   const navigate = useNavigate();
-  const [unseen, setUnseen] = useState(0);
+  const [bell, setBell] = useState(0);
+  const [chats, setChats] = useState(0);
   const [inbox, setInbox] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    const check = () =>
-      api("/shares/unseen")
-        .then((r) => alive && setUnseen(r.count))
+    const check = () => {
+      api("/notifications/unread")
+        .then((r) => alive && setBell(r.count))
         .catch(() => {});
+      api("/chats/unread")
+        .then((r) => alive && setChats(r.count))
+        .catch(() => {});
+    };
     check();
-    const timer = setInterval(check, 30000);
+    const timer = setInterval(check, 20000);
     return () => {
       alive = false;
       clearInterval(timer);
@@ -32,6 +37,8 @@ export default function TopBar({ role = "visitor" }) {
     await signOut();
     navigate("/welcome", { replace: true });
   }
+
+  const badge = (n) => n > 0 && <span className="bell-dot">{n > 9 ? "9+" : n}</span>;
 
   return (
     <header className="top-bar">
@@ -48,17 +55,18 @@ export default function TopBar({ role = "visitor" }) {
         <button
           type="button"
           className="icon-btn bell"
-          aria-label={unseen ? `Shared with you, ${unseen} new` : "Shared with you"}
+          aria-label={bell ? `Notifications, ${bell} new` : "Notifications"}
           onClick={() => {
             setInbox(true);
-            setUnseen(0);
+            setBell(0);
           }}
         >
           <Bell size={22} />
-          {unseen > 0 && <span className="bell-dot">{unseen > 9 ? "9+" : unseen}</span>}
+          {badge(bell)}
         </button>
-        <button type="button" className="icon-btn" aria-label="Messages">
+        <button type="button" className="icon-btn bell" aria-label={chats ? `Messages, ${chats} unread` : "Messages"} onClick={() => navigate("/messages")}>
           <MessageCircle size={22} />
+          {badge(chats)}
         </button>
         <button type="button" className="icon-btn" aria-label="Log out" title="Log out" onClick={handleLogout}>
           <LogOut size={22} />

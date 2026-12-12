@@ -21,6 +21,8 @@ import HostProfile from "./pages/host/Profile.jsx";
 import HostMoney from "./pages/host/Money.jsx";
 import NewPost from "./pages/host/NewPost.jsx";
 import PostPage from "./pages/PostPage.jsx";
+import Messages from "./pages/Messages.jsx";
+import Chat from "./pages/Chat.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -53,6 +55,8 @@ export default function App() {
         <Route path="/host/posts/new" element={host(<NewPost />)} />
 
         <Route path="/post/:id" element={<ProtectedRoute>{<PostPage />}</ProtectedRoute>} />
+        <Route path="/messages" element={<ProtectedRoute>{<Messages />}</ProtectedRoute>} />
+        <Route path="/messages/:userId" element={<ProtectedRoute>{<Chat />}</ProtectedRoute>} />
       </Routes>
     </div>
   );

@@ -23,8 +23,18 @@ export default function ShareSheet({ post, onClose }) {
   async function send() {
     setSending(true);
     try {
-      await api(`/posts/${post.id}/share`, { method: "POST", body: { to_user_ids: picked.map((u) => u.id) } });
-      toast({ title: "Sent", detail: picked.length === 1 ? `Shared with ${picked[0].full_name}` : `Shared with ${picked.length} people` });
+      const result = await api(`/posts/${post.id}/share`, { method: "POST", body: { to_user_ids: picked.map((u) => u.id) } });
+      const { sent, skipped } = result;
+      if (sent.length) {
+        toast({
+          title: "Sent in Messages",
+          detail:
+            (sent.length === 1 ? `To ${sent[0]}` : `To ${sent.length} people`) +
+            (skipped.length ? `. Couldn't send to ${skipped.map((s) => s.name).join(", ")}` : ""),
+        });
+      } else {
+        toast({ title: "Not sent", detail: skipped[0]?.reason || "No one to send to" });
+      }
       onClose();
     } catch (err) {
       toast({ title: "Couldn't share", detail: err.message });

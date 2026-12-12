@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Heart, MessageCircle, Send, BadgeCheck, Ellipsis, Trash2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Heart, MessageCircle, Send, BadgeCheck, Ellipsis, Trash2, MessageSquareText } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import RichText from "./RichText.jsx";
 import CommentsSheet from "./CommentsSheet.jsx";
@@ -14,6 +14,7 @@ import { rand, timeAgo } from "../utils/format.js";
 // One post in the feed: photo or video, like (tap the heart or double-tap the photo), comments, share.
 export default function PostCard({ post, onDeleted }) {
   const { profile } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const [liked, setLiked] = useState(post.liked_by_me);
   const [likes, setLikes] = useState(post.like_count);
@@ -103,6 +104,12 @@ export default function PostCard({ post, onDeleted }) {
           <Send size={24} />
         </button>
         <div style={{ flex: 1 }} />
+        {!mine && (
+          <button type="button" className="msg-host-btn" onClick={() => navigate(`/messages/${author.id}?post=${post.id}`)}>
+            <MessageSquareText size={16} />
+            Message
+          </button>
+        )}
         {post.experience && post.experience.status === "live" && profile?.role === "visitor" && (
           <button type="button" className="book-btn" onClick={() => toast({ title: post.experience.title, detail: "Booking opens in the next update" })}>
             Book · {rand(post.experience.price)}

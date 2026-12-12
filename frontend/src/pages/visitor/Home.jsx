@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Heart, MessageCircle, Send, Eye, BadgeCheck, Ellipsis } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Heart, MessageCircle, Send, Eye, BadgeCheck, Ellipsis, MessageSquareText } from "lucide-react";
 import TopBar from "../../components/TopBar.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import PostCard from "../../components/PostCard.jsx";
@@ -9,6 +10,7 @@ import { rand, duration, initials, avatarColour } from "../../utils/format.js";
 
 // A bookable experience card (for experiences that hosts listed)
 function ExperienceCard({ exp }) {
+  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const host = exp.host;
   const place = [host.community, host.province].filter(Boolean).join(", ");
@@ -55,13 +57,11 @@ function ExperienceCard({ exp }) {
         >
           <Heart size={24} fill={liked ? "currentColor" : "none"} />
         </button>
-        <button type="button" className="icon-btn" aria-label="Reviews">
-          <MessageCircle size={24} />
-        </button>
-        <button type="button" className="icon-btn" aria-label="Share">
-          <Send size={24} />
-        </button>
         <div style={{ flex: 1 }} />
+        <button type="button" className="msg-host-btn" onClick={() => navigate(`/messages/${host.id}?experience=${exp.id}`)}>
+          <MessageSquareText size={16} />
+          Ask host
+        </button>
         <button type="button" className="book-btn">
           Book · {rand(exp.price)}
         </button>

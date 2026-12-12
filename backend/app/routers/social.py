@@ -6,14 +6,16 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.config import settings
 from app.database import get_db
 from app.models import Comment, Experience, Post, PostLike, Profile, Share
+from app.notify import notify
 from app.routers.me import _get_or_create_profile
+from app.routers.messages import send_message
 from app.schemas import (
     CommentIn,
     CommentOut,
@@ -145,6 +147,9 @@ def create_post(data: PostIn, token: dict = Depends(current_user), db: Session =
         experience_id=data.experience_id,
     )
     db.add(post)
+    db.flush()
+    for m in data.mentions:
+        notify(db, m.id, me.id, "mention", f"{me.full_name} tagged you in a post", post.id)
     db.commit()
     db.refresh(post)
     return _posts_out([post], me, db)[0]
@@ -165,9 +170,10 @@ def delete_post(post_id: uuid.UUID, token: dict = Depends(current_user), db: Ses
 @router.post("/posts/{post_id}/like", status_code=status.HTTP_204_NO_CONTENT)
 def like(post_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
     me = _get_or_create_profile(token, db)
-    _get_post(post_id, db)
+    post = _get_post(post_id, db)
     if db.get(PostLike, (post_id, me.id)) is None:
         db.add(PostLike(post_id=post_id, user_id=me.id))
+        notify(db, post.author_id, me.id, "like", f"{me.full_name} liked your post", post.id)
         db.commit()
 
 
@@ -192,12 +198,16 @@ def list_comments(post_id: uuid.UUID, token: dict = Depends(current_user), db: S
 @router.post("/posts/{post_id}/comments", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
 def add_comment(post_id: uuid.UUID, data: CommentIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
     me = _get_or_create_profile(token, db)
-    _get_post(post_id, db)
+    post = _get_post(post_id, db)
     body = data.body.strip()
     if not body:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Write something first")
     comment = Comment(post_id=post_id, author_id=me.id, body=body, mentions=[m.model_dump(mode="json") for m in data.mentions])
     db.add(comment)
+    notify(db, post.author_id, me.id, "comment", f"{me.full_name} commented: {body[:80]}", post.id)
+    for m in data.mentions:
+        if m.id != post.author_id:
+            notify(db, m.id, me.id, "mention", f"{me.full_name} tagged you in a comment", post.id)
     db.commit()
     db.refresh(comment)
     return comment
@@ -227,21 +237,32 @@ def search_users(q: str = Query(min_length=1, max_length=60), token: dict = Depe
     return db.scalars(
         select(Profile)
         .where(Profile.full_name.ilike(pattern), Profile.id != me.id, Profile.full_name != "")
-        .order_by(Profile.full_name)
-        .limit(8)
+        .order_by(case((Profile.role == "host", 0), else_=1), Profile.full_name)
+        .limit(10)
     ).all()
 
 
 @router.post("/posts/{post_id}/share", status_code=status.HTTP_201_CREATED)
 def share_post(post_id: uuid.UUID, data: ShareIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Sends the post into each person's chat (DM) and adds a bell notification.
+    Says who it reached and who it couldn't (for example, a host sharing to a visitor who never messaged them)."""
     me = _get_or_create_profile(token, db)
-    _get_post(post_id, db)
-    targets = set(data.to_user_ids) - {me.id}
-    found = set(db.scalars(select(Profile.id).where(Profile.id.in_(targets))).all())
-    for user_id in found:
-        db.add(Share(post_id=post_id, from_id=me.id, to_id=user_id))
+    post = _get_post(post_id, db)
+    sent, skipped = [], []
+    for user_id in dict.fromkeys(data.to_user_ids):
+        other = db.get(Profile, user_id)
+        if other is None or other.id == me.id:
+            continue
+        try:
+            with db.begin_nested():  # if one person can't receive it, the others still do
+                send_message(db, me, other, post=post)
+                db.add(Share(post_id=post.id, from_id=me.id, to_id=other.id))
+                notify(db, other.id, me.id, "share", f"{me.full_name} sent you a post", post.id)
+            sent.append(other.full_name)
+        except HTTPException as err:
+            skipped.append({"name": other.full_name, "reason": err.detail})
     db.commit()
-    return {"sent": len(found)}
+    return {"sent": sent, "skipped": skipped}
 
 
 @router.get("/shares", response_model=list[ShareOut])

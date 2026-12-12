@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.database import get_db
 from app.models import Card, PaymentRequest, Post, PostLike, Profile, Transaction, Wallet
+from app.notify import notify
 from app.routers.me import _get_or_create_profile, ensure_pay_code
 from app.schemas import (
     CardIn,
@@ -213,6 +214,7 @@ def _transfer(db: Session, me: Profile, host: Profile, amount_cents: int, note: 
         db, host.id, "received", amount_cents - fee, f"From {me.full_name}",
         f"{note or 'QR payment'} · R{fee / 100:.2f} RootsLink fee", fee_cents=fee, reference=reference,
     )
+    notify(db, host.id, me.id, "payment", f"{me.full_name} paid you R{(amount_cents - fee) / 100:.2f}")
     return tx
 
 
