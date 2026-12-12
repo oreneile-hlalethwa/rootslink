@@ -1,8 +1,10 @@
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 // A panel that slides up from the bottom. Tapping the dark area or X closes it.
+// It's drawn at the end of the page (portal) so headers and the bottom bar never cover it.
 export default function BottomSheet({ title, onClose, children }) {
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
@@ -14,6 +16,7 @@ export default function BottomSheet({ title, onClose, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

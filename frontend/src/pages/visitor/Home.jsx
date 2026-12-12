@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Heart, MessageCircle, Send, Eye, BadgeCheck, Ellipsis } from "lucide-react";
 import TopBar from "../../components/TopBar.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
+import PostCard from "../../components/PostCard.jsx";
+import Avatar from "../../components/Avatar.jsx";
 import { api } from "../../lib/api.js";
 import { rand, duration, initials, avatarColour } from "../../utils/format.js";
 
-function Post({ exp }) {
+// A bookable experience card (for experiences that hosts listed)
+function ExperienceCard({ exp }) {
   const [liked, setLiked] = useState(false);
   const host = exp.host;
   const place = [host.community, host.province].filter(Boolean).join(", ");
@@ -79,19 +82,33 @@ function Post({ exp }) {
 }
 
 export default function VisitorHome() {
+  const [posts, setPosts] = useState([]);
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/experiences")
-      .then(setExperiences)
+    Promise.all([api("/posts"), api("/experiences")])
+      .then(([p, e]) => {
+        setPosts(p);
+        setExperiences(e);
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
 
-  // One story circle per host who has a live experience
-  const hosts = [...new Map(experiences.map((e) => [e.host.id, e.host])).values()];
+  // Posts and experiences in one feed, newest first
+  const feed = [
+    ...posts.map((p) => ({ kind: "post", at: p.created_at, item: p })),
+    ...experiences.map((e) => ({ kind: "exp", at: e.created_at, item: e })),
+  ].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+
+  // One story circle per host who has posted or listed something
+  const hosts = [
+    ...new Map(
+      [...posts.map((p) => p.author), ...experiences.map((e) => e.host)].map((h) => [h.id, h])
+    ).values(),
+  ];
 
   return (
     <div className="screen">
@@ -103,9 +120,7 @@ export default function VisitorHome() {
             {hosts.map((h) => (
               <button key={h.id} type="button" className="story">
                 <div className="story-ring">
-                  <div className="story-avatar" style={{ background: avatarColour(h.full_name) }}>
-                    {initials(h.full_name).slice(0, 1)}
-                  </div>
+                  <Avatar name={h.full_name} url={h.avatar_url} size={58} className="story-avatar" />
                 </div>
                 <span className="story-name">{h.full_name.split(" ")[0]}</span>
               </button>
@@ -120,13 +135,17 @@ export default function VisitorHome() {
         )}
 
         {loading ? (
-          <div className="empty-state">Loading experiences...</div>
-        ) : experiences.length === 0 && !error ? (
-          <div className="empty-state">
-            No experiences yet. When hosts publish their experiences, they'll appear here.
-          </div>
+          <div className="empty-state">Loading your feed...</div>
+        ) : feed.length === 0 && !error ? (
+          <div className="empty-state">Nothing here yet. When hosts share posts and experiences, they'll appear here.</div>
         ) : (
-          experiences.map((exp) => <Post key={exp.id} exp={exp} />)
+          feed.map(({ kind, item }) =>
+            kind === "post" ? (
+              <PostCard key={`p${item.id}`} post={item} onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))} />
+            ) : (
+              <ExperienceCard key={`e${item.id}`} exp={item} />
+            )
+          )
         )}
       </main>
 

@@ -23,6 +23,7 @@ class ProfileOut(BaseModel):
     verification_status: str | None = None
     pay_code: str | None = None
     premium_until: datetime | None = None
+    avatar_url: str | None = None
 
 
 class ProfileUpdate(BaseModel):
@@ -36,6 +37,7 @@ class ProfileUpdate(BaseModel):
     community: str | None = None
     offerings: list[str] | None = None
     languages: str | None = None
+    avatar_url: str | None = Field(default=None, max_length=500)
 
 
 CATEGORIES = ["Food", "Crafts", "History", "Music", "Nature", "Homestay", "Language", "Tour"]
@@ -75,6 +77,7 @@ class HostSummary(BaseModel):
     community: str | None = None
     province: str | None = None
     verification_status: str | None = None
+    avatar_url: str | None = None
 
 
 class ExperienceOut(ExperienceIn):
@@ -83,6 +86,7 @@ class ExperienceOut(ExperienceIn):
     id: uuid.UUID
     status: str
     host: HostSummary
+    created_at: datetime | None = None
 
 
 
@@ -186,3 +190,94 @@ class PayRequestOut(BaseModel):
     reference: str | None = None
     created_at: datetime
     host: PayeeOut | None = None
+
+
+
+# ---------- Uploads and social ----------
+
+class UploadSignIn(BaseModel):
+    kind: str = Field(pattern="^(post|avatar)$")
+
+
+class UploadSignOut(BaseModel):
+    cloud_name: str
+    api_key: str
+    timestamp: int
+    folder: str
+    signature: str
+
+
+class Mention(BaseModel):
+    id: uuid.UUID
+    name: str = Field(max_length=120)
+
+
+class UserSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    role: str
+    avatar_url: str | None = None
+    community: str | None = None
+    province: str | None = None
+    verification_status: str | None = None
+
+
+class ExperienceLink(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    price: int
+    category: str
+    status: str
+
+
+class PostIn(BaseModel):
+    caption: str = Field(default="", max_length=2200)
+    media_url: str = Field(max_length=500)
+    media_type: str = Field(pattern="^(image|video)$")
+    experience_id: uuid.UUID | None = None
+    mentions: list[Mention] = Field(default=[], max_length=20)
+
+
+class PostOut(BaseModel):
+    id: uuid.UUID
+    author: UserSummary
+    caption: str
+    mentions: list
+    media_url: str
+    media_type: str
+    experience: ExperienceLink | None = None
+    like_count: int
+    comment_count: int
+    liked_by_me: bool
+    created_at: datetime
+
+
+class CommentIn(BaseModel):
+    body: str = Field(min_length=1, max_length=1000)
+    mentions: list[Mention] = Field(default=[], max_length=20)
+
+
+class CommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    author: UserSummary
+    body: str
+    mentions: list
+    created_at: datetime
+
+
+class ShareIn(BaseModel):
+    to_user_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+class ShareOut(BaseModel):
+    id: uuid.UUID
+    sender: UserSummary
+    post: PostOut
+    seen: bool
+    created_at: datetime

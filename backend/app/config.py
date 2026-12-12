@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     frontend_url: str = "http://localhost:5173"
 
+    # Cloudinary (photos and videos). The secret stays here; the browser only gets a one-time signature.
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

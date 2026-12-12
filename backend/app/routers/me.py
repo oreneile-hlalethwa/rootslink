@@ -1,11 +1,12 @@
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
+from app.config import settings
 from app.database import get_db
 from app.models import Profile
 from app.schemas import ProfileOut, ProfileUpdate
@@ -64,6 +65,10 @@ def read_me(token: dict = Depends(current_user), db: Session = Depends(get_db)):
 @router.put("", response_model=ProfileOut)
 def update_me(changes: ProfileUpdate, token: dict = Depends(current_user), db: Session = Depends(get_db)):
     profile = _get_or_create_profile(token, db)
+    avatar = changes.avatar_url
+    # A profile picture must be one uploaded to our Cloudinary, not any link from the internet
+    if avatar and not (avatar.startswith(f"https://res.cloudinary.com/{settings.cloudinary_cloud_name}/") and "/rootslink/avatars/" in avatar):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Upload the picture in the app first")
     for field, value in changes.model_dump(exclude_unset=True).items():
         setattr(profile, field, value)
     db.commit()

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { QrCode, TrendingUp, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { QrCode, TrendingUp, MapPin, ImagePlus, ChevronRight } from "lucide-react";
 import TopBar from "../../components/TopBar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
@@ -17,6 +18,7 @@ const rand = (n) => "R" + n.toLocaleString("en-ZA");
 
 export default function HostHome() {
   const { firstName } = useAuth();
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState(BOOKINGS);
 
   function confirm(id) {
@@ -29,6 +31,18 @@ export default function HostHome() {
 
       <main className="screen-body host-body">
         <div className="greeting">Sawubona{firstName ? `, ${firstName}` : ""}</div>
+
+        <button type="button" className="banner ochre" onClick={() => navigate("/host/posts/new")}>
+          <span className="banner-icon" style={{ background: "#FFFFFF", color: "var(--terracotta)" }}>
+            <ImagePlus size={20} />
+          </span>
+          <span style={{ flex: 1, textAlign: "left" }}>
+            <b>Share a moment</b>
+            <br />
+            Post a photo or video for visitors to see
+          </span>
+          <ChevronRight size={18} />
+        </button>
 
         <section className="card" aria-label="Earnings">
           <div className="earn-top">

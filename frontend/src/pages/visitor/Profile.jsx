@@ -4,7 +4,8 @@ import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import MenuRow from "../../components/MenuRow.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { initials, avatarColour, shortDate } from "../../utils/format.js";
+import AvatarPicker from "../../components/AvatarPicker.jsx";
+import { shortDate } from "../../utils/format.js";
 
 export default function VisitorProfile() {
   const navigate = useNavigate();
@@ -25,9 +26,7 @@ export default function VisitorProfile() {
 
       <main className="screen-body host-body">
         <section className="card profile-card">
-          <div className="avatar-lg" style={{ background: avatarColour(fullName) }}>
-            {initials(fullName) || "?"}
-          </div>
+          <AvatarPicker />
           <div>
             <div className="greeting" style={{ fontSize: 19 }}>{fullName || "Your profile"}</div>
             <div className="booking-detail" style={{ marginTop: 2 }}>{user?.email}</div>
