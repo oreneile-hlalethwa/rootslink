@@ -123,7 +123,7 @@ export default function RequestSheet({ onClose, onPaid }) {
           <div className="request-amount">{money(request.amount_cents)}</div>
           {request.note && <div className="booking-detail">{request.note}</div>}
           <div className="qr-frame qr-pulse">
-            <QRCodeCanvas value={`rootslink:req:${request.id}`} size={230} level="M" marginSize={2} fgColor="#1F1F1F" bgColor="#FFFFFF" />
+            <QRCodeCanvas value={`rootslink:req:${request.id}`} size={260} level="L" marginSize={4} fgColor="#1F1F1F" bgColor="#FFFFFF" />
           </div>
           <div className="waiting">
             <Loader size={16} className="spin" />

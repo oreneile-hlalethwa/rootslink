@@ -93,34 +93,61 @@ export default function ScanPay() {
       setCameraState("unsupported");
       return;
     }
+    // Phones with BarcodeDetector (most Android) read QR codes natively and faster; others use jsQR
+    const detector = "BarcodeDetector" in window ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+    let reading = false;
+
+    function handle(text) {
+      const requestId = readRequest(text);
+      const code = requestId ? null : readCode(text);
+      if (!requestId && !code) return false;
+      navigator.vibrate?.(60);
+      if (requestId) findRequest(requestId);
+      else findHost(code);
+      return true;
+    }
+
+    async function scanFrame(video) {
+      if (reading || !scanning.current || video.readyState < 2 || !video.videoWidth) return;
+      reading = true;
+      try {
+        if (detector) {
+          const codes = await detector.detect(video);
+          if (codes.some((c) => handle(c.rawValue))) return;
+        }
+        // Read the middle square of the picture at a good size, where the QR usually is
+        const side = Math.min(video.videoWidth, video.videoHeight) * 0.85;
+        const sx = (video.videoWidth - side) / 2;
+        const sy = (video.videoHeight - side) / 2;
+        const size = 600;
+        const canvas = canvasRef.current;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(video, sx, sy, side, side, 0, 0, size, size);
+        const found = jsQR(ctx.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: "attemptBoth" });
+        if (found) handle(found.data);
+      } catch {
+        // Skip this frame
+      } finally {
+        reading = false;
+      }
+    }
+
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" }, audio: false })
+      .getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      })
       .then((s) => {
         stream = s;
         const video = videoRef.current;
         if (!video) return;
         video.srcObject = s;
+        video.setAttribute("playsinline", "true"); // iPhone needs this to show the camera in the page
         video.play().catch(() => {});
         setCameraState("on");
-
-        timer = setInterval(() => {
-          if (!scanning.current || video.readyState < 2) return;
-          const canvas = canvasRef.current;
-          const w = 320;
-          const h = Math.round((video.videoHeight / video.videoWidth) * w) || 320;
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d", { willReadFrequently: true });
-          ctx.drawImage(video, 0, 0, w, h);
-          const found = jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
-          const requestId = readRequest(found?.data);
-          const code = requestId ? null : readCode(found?.data);
-          if (requestId || code) {
-            navigator.vibrate?.(60);
-            if (requestId) findRequest(requestId);
-            else findHost(code);
-          }
-        }, 250);
+        timer = setInterval(() => scanFrame(video), 200);
       })
       .catch(() => setCameraState("blocked"));
 

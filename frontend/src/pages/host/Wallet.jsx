@@ -82,7 +82,7 @@ export default function HostWallet() {
                 <div className="booking-detail">Visitors scan it and type the amount themselves</div>
               </div>
               <div className="qr-frame">
-                <QRCodeCanvas ref={qrRef} value={qrValue} size={200} level="M" marginSize={2} fgColor="#1F1F1F" bgColor="#FFFFFF" />
+                <QRCodeCanvas ref={qrRef} value={qrValue} size={200} level="M" marginSize={4} fgColor="#1F1F1F" bgColor="#FFFFFF" />
               </div>
               <div className="pay-code">{wallet.pay_code}</div>
               <div style={{ display: "flex", gap: 8 }}>
