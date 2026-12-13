@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import BookingCard from "../../components/BookingCard.jsx";
+import ReviewSheet from "../../components/ReviewSheet.jsx";
+import { Stars } from "../../components/Stars.jsx";
 import { api } from "../../lib/api.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import { money } from "../../utils/format.js";
@@ -16,6 +18,7 @@ export default function Trips() {
   const [bookings, setBookings] = useState(null);
   const [tab, setTab] = useState("upcoming");
   const [error, setError] = useState("");
+  const [reviewing, setReviewing] = useState(null);
 
   const load = useCallback(() => {
     api("/bookings/mine")
@@ -36,6 +39,10 @@ export default function Trips() {
   }
 
   const today = todayIso();
+  const nowTime = new Date().toTimeString().slice(0, 5);
+  // A confirmed visit can be reviewed once its start time has passed
+  const canReview = (b) => b.status === "confirmed" && !b.review_rating && (b.date < today || (b.date === today && b.time <= nowTime));
+  const toReview = (bookings || []).filter(canReview);
   const upcoming = (bookings || [])
     .filter((b) => ["requested", "confirmed"].includes(b.status) && b.date >= today)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -56,6 +63,15 @@ export default function Trips() {
         </div>
 
         {error && <div className="form-message error">{error}</div>}
+        {tab === "upcoming" && toReview.length > 0 && (
+          <button type="button" className="banner ochre" onClick={() => setTab("past")}>
+            <span style={{ flex: 1, textAlign: "left" }}>
+              <b>How was your visit?</b>
+              <br />
+              {toReview.length === 1 ? `Rate ${toReview[0].experience.title}` : `${toReview.length} visits are waiting for your rating`}
+            </span>
+          </button>
+        )}
         {bookings === null && !error && <div className="empty-state">Loading your trips...</div>}
         {bookings && list.length === 0 && (
           <div className="empty-state">
@@ -75,9 +91,29 @@ export default function Trips() {
                 Cancel request
               </button>
             )}
+            {canReview(b) && (
+              <button type="button" className="btn-dark" onClick={() => setReviewing(b)}>
+                Rate your visit
+              </button>
+            )}
+            {b.review_rating && (
+              <span className="rated-note">
+                You rated <Stars value={b.review_rating} size={14} />
+              </span>
+            )}
           </BookingCard>
         ))}
       </main>
+      {reviewing && (
+        <ReviewSheet
+          booking={reviewing}
+          onClose={() => setReviewing(null)}
+          onDone={(rating) => {
+            setBookings((list) => list.map((x) => (x.id === reviewing.id ? { ...x, review_rating: rating } : x)));
+            setReviewing(null);
+          }}
+        />
+      )}
       <BottomNav role="visitor" />
     </div>
   );

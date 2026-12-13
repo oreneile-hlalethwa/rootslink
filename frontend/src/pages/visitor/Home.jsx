@@ -7,11 +7,12 @@ import PostCard from "../../components/PostCard.jsx";
 import Avatar from "../../components/Avatar.jsx";
 import { api } from "../../lib/api.js";
 import { rand, duration, initials, avatarColour } from "../../utils/format.js";
+import { RatingBadge } from "../../components/Stars.jsx";
+import { useToast } from "../../context/ToastContext.jsx";
 
 // A bookable experience card (for experiences that hosts listed)
-function ExperienceCard({ exp }) {
+function ExperienceCard({ exp, saved, onToggleSave }) {
   const navigate = useNavigate();
-  const [liked, setLiked] = useState(false);
   const host = exp.host;
   const place = [host.community, host.province].filter(Boolean).join(", ");
 
@@ -50,12 +51,12 @@ function ExperienceCard({ exp }) {
         <button
           type="button"
           className="icon-btn"
-          aria-label="Like"
-          aria-pressed={liked}
-          onClick={() => setLiked(!liked)}
-          style={{ color: liked ? "var(--terracotta)" : "var(--text)" }}
+          aria-label={saved ? "Remove from saved" : "Save"}
+          aria-pressed={saved}
+          onClick={onToggleSave}
+          style={{ color: saved ? "var(--terracotta)" : "var(--text)" }}
         >
-          <Heart size={24} fill={liked ? "currentColor" : "none"} />
+          <Heart size={24} fill={saved ? "currentColor" : "none"} />
         </button>
         <div style={{ flex: 1 }} />
         <button type="button" className="msg-host-btn" onClick={() => navigate(`/messages/${host.id}?experience=${exp.id}`)}>
@@ -68,8 +69,12 @@ function ExperienceCard({ exp }) {
       </div>
 
       <div className="post-caption">
-        <div style={{ fontWeight: 600, marginBottom: 2 }}>
-          {exp.title} · {duration(exp.duration_minutes)}
+        <div style={{ fontWeight: 600, marginBottom: 2, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span>
+            {exp.title}
+            {exp.kind !== "online" && ` · ${duration(exp.duration_minutes)}`}
+          </span>
+          {exp.rating && <RatingBadge rating={exp.rating} count={exp.rating_count} size={13} />}
         </div>
         {exp.description && (
           <div>
@@ -86,6 +91,8 @@ export default function VisitorHome() {
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState(() => new Set());
+  const toast = useToast();
 
   useEffect(() => {
     Promise.all([api("/posts"), api("/experiences")])
@@ -95,7 +102,29 @@ export default function VisitorHome() {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
+    api("/me/saved/ids")
+      .then((ids) => setSavedIds(new Set(ids)))
+      .catch(() => {});
   }, []);
+
+  async function toggleSave(id) {
+    const next = !savedIds.has(id);
+    const flip = (on) =>
+      setSavedIds((s) => {
+        const copy = new Set(s);
+        if (on) copy.add(id);
+        else copy.delete(id);
+        return copy;
+      });
+    flip(next);
+    try {
+      await api(`/me/saved/${id}`, { method: next ? "PUT" : "DELETE" });
+      if (next) toast({ title: "Saved", detail: "Find it under Profile, Saved experiences" });
+    } catch (err) {
+      flip(!next);
+      toast({ title: "Couldn't save", detail: err.message });
+    }
+  }
 
   // Posts and experiences in one feed, newest first
   const feed = [
@@ -143,7 +172,7 @@ export default function VisitorHome() {
             kind === "post" ? (
               <PostCard key={`p${item.id}`} post={item} onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))} />
             ) : (
-              <ExperienceCard key={`e${item.id}`} exp={item} />
+              <ExperienceCard key={`e${item.id}`} exp={item} saved={savedIds.has(item.id)} onToggleSave={() => toggleSave(item.id)} />
             )
           )
         )}

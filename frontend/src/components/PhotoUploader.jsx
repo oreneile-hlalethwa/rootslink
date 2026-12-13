@@ -2,11 +2,11 @@ import { useRef, useState } from "react";
 import { ImagePlus, X, Star } from "lucide-react";
 import { uploadMedia, sized } from "../lib/upload.js";
 
-const MAX_PHOTOS = 10;
 const MAX_MB = 10;
 
-// Up to 10 photos for an experience. The first one is the cover; tap the star to make another the cover.
-export default function PhotoUploader({ photos, onChange }) {
+// Up to 10 photos for an experience (or `max` for other uses). The first one is the cover; tap the star to make another the cover.
+export default function PhotoUploader({ photos, onChange, max = 10, label = "Photos", coverHint = "first is the cover" }) {
+  const MAX_PHOTOS = max;
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState([]); // [{ id, name, progress }]
   const [error, setError] = useState("");
@@ -45,7 +45,7 @@ export default function PhotoUploader({ photos, onChange }) {
   return (
     <div className="field">
       <span style={{ fontSize: 13, fontWeight: 600 }}>
-        Photos <span className="optional">({photos.length} of {MAX_PHOTOS}, first is the cover)</span>
+        {label} <span className="optional">({photos.length} of {MAX_PHOTOS}{coverHint ? `, ${coverHint}` : ""})</span>
       </span>
       <div className="photo-grid">
         {photos.map((url, i) => (

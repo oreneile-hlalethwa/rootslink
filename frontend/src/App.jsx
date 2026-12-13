@@ -36,6 +36,8 @@ import EditProfile from "./pages/EditProfile.jsx";
 import Saved from "./pages/visitor/Saved.jsx";
 import Payout from "./pages/host/Payout.jsx";
 import Rootsie from "./pages/Rootsie.jsx";
+import HostReviews from "./pages/host/Reviews.jsx";
+import CommunityHistory from "./pages/host/CommunityHistory.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -72,6 +74,8 @@ export default function App() {
         <Route path="/host/listings/:id/story" element={host(<StoryBuilder />)} />
         <Route path="/host/listings/:id/lessons" element={host(<LessonsManager />)} />
         <Route path="/host/payout" element={host(<Payout />)} />
+        <Route path="/host/reviews" element={host(<HostReviews />)} />
+        <Route path="/host/community" element={host(<CommunityHistory />)} />
         <Route path="/host/posts/new" element={host(<NewPost />)} />
 
         <Route path="/post/:id" element={<ProtectedRoute>{<PostPage />}</ProtectedRoute>} />

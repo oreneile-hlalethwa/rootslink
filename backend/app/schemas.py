@@ -26,6 +26,8 @@ class ProfileOut(BaseModel):
     premium_until: datetime | None = None
     avatar_url: str | None = None
     bio: str = ""
+    community_story: str = ""
+    community_photos: list = []
 
 
 class ProfileUpdate(BaseModel):
@@ -183,6 +185,8 @@ class HostSummary(BaseModel):
     province: str | None = None
     verification_status: str | None = None
     avatar_url: str | None = None
+    community_story: str = ""
+    community_photos: list = []
 
 
 class ExperienceOut(ExperienceIn):
@@ -193,6 +197,8 @@ class ExperienceOut(ExperienceIn):
     host: HostSummary
     created_at: datetime | None = None
     story: dict | None = None
+    rating: float | None = None
+    rating_count: int = 0
 
 
 
@@ -518,6 +524,7 @@ class BookingOut(BaseModel):
     status: str
     reference: str
     created_at: datetime
+    review_rating: int | None = None  # the stars the visitor gave, once reviewed
 
 
 
@@ -602,3 +609,59 @@ class AssistantOut(BaseModel):
     experiences: list[ExperienceOut] = []
     buttons: list[AssistantButton] = []
     left_today: int
+
+
+# ---------- Community history ----------
+
+class CommunityIn(BaseModel):
+    story: str = Field(default="", max_length=3000)
+    photos: list[str] = Field(default=[], max_length=6)
+
+    @field_validator("story")
+    @classmethod
+    def trim_story(cls, v: str) -> str:
+        return v.strip()
+
+
+# ---------- Reviews ----------
+
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=600)
+
+    @field_validator("comment")
+    @classmethod
+    def trim_comment(cls, v: str) -> str:
+        return v.strip()
+
+
+class ReplyIn(BaseModel):
+    reply: str = Field(min_length=1, max_length=400)
+
+    @field_validator("reply")
+    @classmethod
+    def trim_reply(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Write a reply first")
+        return v
+
+
+class ReviewOut(BaseModel):
+    id: uuid.UUID
+    rating: int
+    comment: str
+    reply: str | None = None
+    replied_at: datetime | None = None
+    created_at: datetime
+    visitor_name: str
+    visitor_avatar: str | None = None
+    experience_id: uuid.UUID
+    experience_title: str
+
+
+class ReviewsPage(BaseModel):
+    rating: float | None = None
+    count: int = 0
+    stars: dict[int, int] = {}  # how many 5, 4, 3, 2, 1 star reviews
+    reviews: list[ReviewOut] = []

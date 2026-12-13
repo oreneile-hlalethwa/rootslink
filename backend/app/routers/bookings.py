@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.models import Booking, Card, Experience, Profile
+from app.models import Booking, Card, Experience, Profile, Review
 from app.notify import notify
 from app.routers.me import _get_or_create_profile
 from app.routers.wallet import FEE_RATE, _record, _reference, _wallet
@@ -64,6 +64,7 @@ def _out(b: Booking, db: Session) -> BookingOut:
         status=b.status,
         reference=b.reference,
         created_at=b.created_at,
+        review_rating=db.scalar(select(Review.rating).where(Review.booking_id == b.id)),
     )
 
 

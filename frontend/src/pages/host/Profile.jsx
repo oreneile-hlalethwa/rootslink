@@ -102,10 +102,10 @@ export default function HostProfile() {
 
         <section className="menu-card">
           <MenuRow Icon={CalendarCheck} label="Bookings" onClick={() => navigate("/host/bookings")} />
-          <MenuRow Icon={BookOpen} label="Community history" />
+          <MenuRow Icon={BookOpen} label="Community history" detail={profile?.community_story ? "Edit" : "Add"} onClick={() => navigate("/host/community")} />
           <MenuRow Icon={PiggyBank} label="Money hub" detail="Statements" onClick={() => navigate("/host/money")} />
           <MenuRow Icon={Landmark} label="Payout details" onClick={() => navigate("/host/payout")} />
-          <MenuRow Icon={Star} label="Reviews" />
+          <MenuRow Icon={Star} label="Reviews" onClick={() => navigate("/host/reviews")} />
           <MenuRow Icon={CircleHelp} label="Help and support" detail="Ask Rootsie" onClick={() => navigate("/help")} />
         </section>
 

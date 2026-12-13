@@ -32,6 +32,9 @@ class Profile(Base):
     pay_code: Mapped[str | None] = mapped_column(String(12), unique=True, nullable=True)  # hosts: the code inside their QR
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     bio: Mapped[str] = mapped_column(Text, default="")
+    # Hosts: the story of their community, shown on their experiences
+    community_story: Mapped[str] = mapped_column(Text, default="")
+    community_photos: Mapped[list] = mapped_column(JSONB, default=list)
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -66,6 +69,9 @@ class Experience(Base):
     photos: Mapped[list] = mapped_column(JSONB, default=list)
     # The 4D Story: {"cards": [{"url", "caption"}], "voice_url", "sound_url", "sound_name"}
     story: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Kept up to date when a review is added, so lists don't have to count every time
+    rating_total: Mapped[int] = mapped_column(Integer, default=0)
+    rating_count: Mapped[int] = mapped_column(Integer, default=0)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -73,6 +79,10 @@ class Experience(Base):
     )
 
     host: Mapped["Profile"] = relationship(lazy="joined")
+
+    @property
+    def rating(self) -> float | None:
+        return round(self.rating_total / self.rating_count, 1) if self.rating_count else None
 
 
 class Wallet(Base):
@@ -404,3 +414,37 @@ class AssistantUsage(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Review(Base):
+    """A visitor's stars and comment after a booked visit. One per booking."""
+
+    __tablename__ = "reviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    booking_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("bookings.id", ondelete="CASCADE"), unique=True)
+    experience_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiences.id", ondelete="CASCADE"), index=True
+    )
+    host_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    visitor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"))
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    visitor: Mapped["Profile"] = relationship(foreign_keys=[visitor_id], lazy="joined")
+    experience: Mapped["Experience"] = relationship(lazy="joined")
+
+
+class ExperienceView(Base):
+    """Someone opened an experience. Counted once per person per day, never the host's own views."""
+
+    __tablename__ = "experience_views"
+
+    experience_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiences.id", ondelete="CASCADE"), primary_key=True
+    )
+    viewer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)

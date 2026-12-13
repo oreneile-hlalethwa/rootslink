@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, Heart, Image, Globe, RotateCw, MapPin, BadgeCheck, MessageSquareText, Clock, Users, CalendarDays, Pencil, Lock, PlayCircle, Crown } from "lucide-react";
 import GoPremiumSheet from "../components/GoPremiumSheet.jsx";
+import { RatingBadge } from "../components/Stars.jsx";
+import { ReviewItem, ReviewSummary } from "../components/ReviewList.jsx";
 import Avatar from "../components/Avatar.jsx";
 import { api } from "../lib/api.js";
 import { sized } from "../lib/upload.js";
@@ -24,6 +26,9 @@ export default function ExperiencePage() {
   const [premiumSheet, setPremiumSheet] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [reviews, setReviews] = useState(null);
+  const [allReviews, setAllReviews] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   useEffect(() => {
     api(`/experiences/${id}`)
@@ -32,6 +37,9 @@ export default function ExperiencePage() {
         if (e.kind === "online") loadLessons();
       })
       .catch((err) => setError(err.message));
+    api(`/experiences/${id}/reviews?limit=3`)
+      .then(setReviews)
+      .catch(() => setReviews(null));
     api(`/experiences/${id}/availability?days=30`)
       .then((a) => setNextDate(a.days.find((d) => d.open)?.date || ""))
       .catch(() => setNextDate(""));
@@ -43,6 +51,13 @@ export default function ExperiencePage() {
       .then((ids) => setSaved(ids.includes(id)))
       .catch(() => {});
   }, [id, role]);
+
+  function showAllReviews() {
+    setAllReviews(true);
+    api(`/experiences/${id}/reviews?limit=50`)
+      .then(setReviews)
+      .catch(() => {});
+  }
 
   async function toggleSave() {
     const next = !saved;
@@ -134,12 +149,18 @@ export default function ExperiencePage() {
             <span className="pill green">{online ? "Learn online" : "Visit in person"}</span>
           </div>
           <h1 className="exp-title">{exp.title}</h1>
-          {place && (
-            <div className="exp-place">
-              <MapPin size={14} />
-              {place}
-            </div>
-          )}
+          <div className="exp-place">
+            <a href="#reviews" className="exp-rating-link" aria-label="See reviews">
+              <RatingBadge rating={exp.rating} count={exp.rating_count} />
+            </a>
+            {place && (
+              <>
+                <span aria-hidden="true">·</span>
+                <MapPin size={14} />
+                {place}
+              </>
+            )}
+          </div>
         </div>
 
         <div className="exp-host">
@@ -201,6 +222,48 @@ export default function ExperiencePage() {
             <p className="exp-desc">{exp.description}</p>
           </section>
         )}
+
+        {(host.community_story || host.community_photos?.length > 0) && (
+          <section className="community-block" aria-label="Community history">
+            <h2 style={{ margin: 0, fontSize: 15 }}>The story of {host.community || "this community"}</h2>
+            {host.community_photos?.length > 0 && (
+              <div className="community-photos">
+                {host.community_photos.map((p) => (
+                  <img key={p} src={sized(p, 400)} alt="" loading="lazy" />
+                ))}
+              </div>
+            )}
+            {host.community_story && (
+              <>
+                <p className={`exp-desc ${storyOpen ? "" : "clamp"}`}>{host.community_story}</p>
+                {host.community_story.length > 280 && (
+                  <button type="button" className="link" style={{ border: 0, background: "none", padding: 0, fontSize: 13, alignSelf: "flex-start" }} onClick={() => setStoryOpen(!storyOpen)}>
+                    {storyOpen ? "Show less" : "Read more"}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        <section id="reviews" aria-label="Reviews" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 15 }}>Reviews</h2>
+          {reviews && reviews.count > 0 ? (
+            <>
+              <ReviewSummary page={reviews} />
+              {reviews.reviews.map((r) => (
+                <ReviewItem key={r.id} review={r} hostName={host.full_name.split(" ")[0]} />
+              ))}
+              {!allReviews && reviews.count > reviews.reviews.length && (
+                <button type="button" className="btn-outline" onClick={showAllReviews}>
+                  See all {reviews.count} reviews
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="mention-role">{online ? "No reviews yet." : "No reviews yet. Visitors can rate it after their visit."}</div>
+          )}
+        </section>
       </main>
 
       <footer className="exp-bar">

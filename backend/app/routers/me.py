@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.config import settings
 from app.database import get_db
+from app.media import is_our_media
 from app.models import Experience, PayoutAccount, Profile, SavedExperience
-from app.schemas import BANKS, ExperienceOut, PayoutIn, PayoutOut, ProfileOut, ProfileUpdate
+from app.schemas import BANKS, CommunityIn, ExperienceOut, PayoutIn, PayoutOut, ProfileOut, ProfileUpdate
 
 router = APIRouter(prefix="/me", tags=["profile"])
 
@@ -93,7 +94,7 @@ def _payout_out(acc: PayoutAccount) -> PayoutOut:
 def _require_host(token: dict, db: Session) -> Profile:
     profile = _get_or_create_profile(token, db)
     if profile.role != "host":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts have payout details")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Hosts only")
     return profile
 
 
@@ -119,6 +120,24 @@ def save_payout(data: PayoutIn, token: dict = Depends(current_user), db: Session
     db.commit()
     db.refresh(acc)
     return _payout_out(acc)
+
+
+# ---------- Community history (hosts) ----------
+
+@router.put("/community", response_model=ProfileOut)
+def save_community(data: CommunityIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    host = _require_host(token, db)
+    photos = []
+    for url in data.photos:
+        if not is_our_media(url, "experiences"):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Upload the photos in the app first")
+        if url not in photos:
+            photos.append(url)
+    host.community_story = data.story
+    host.community_photos = photos
+    db.commit()
+    db.refresh(host)
+    return host
 
 
 # ---------- Saved experiences (visitors) ----------

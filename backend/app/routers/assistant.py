@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.config import settings
 from app.database import get_db
-from app.models import AssistantUsage, Booking, Experience, Lesson, Profile
+from app.models import AssistantUsage, Booking, Experience, Lesson, Profile, Review
 from app.routers.bookings import SA_TIME, _booked, _is_premium
 from app.routers.me import _get_or_create_profile
 from app.schemas import CATEGORIES, AssistantButton, AssistantIn, AssistantOut, ExperienceOut
@@ -49,6 +49,8 @@ SCREENS = {
         "/host/payout": "Payout details",
         "/host/wallet": "Wallet",
         "/host/insights": "Insights",
+        "/host/reviews": "Reviews",
+        "/host/community": "Community history",
         "/profile/edit": "Edit profile",
         "/messages": "Messages",
     },
@@ -77,12 +79,18 @@ APP_GUIDE = """How RootsLink works (use this to answer how-to questions):
 - Hosts withdraw from Wallet to the bank account saved under Profile, Payout details.
 - Hosts get a green tick after the RootsLink team checks their details by hand.
 - Posts: hosts share photos and videos from the New post screen. Visitors can like, comment and share.
+- Reviews: after a confirmed visit has started, the visitor can rate it 1 to 5 stars from My trips.
+  Hosts see reviews under Profile, Reviews, and can reply publicly.
+- Community history: hosts write the story of their community with photos under Profile, Community history.
+  It shows on all their experiences. Visitors love the history behind a place.
+- Insights (host tab) shows real earnings, views, bookings, rating and the busiest day and time.
 
 Tips that help hosts get booked:
 - 5 or more bright, clear photos, with a real person in action as the cover.
 - A title that says what you do and where, for example "Cook umngqusho with Gogo in Mthatha".
 - A description that tells the story behind it, what visitors will do, what is included and what to bring.
 - A 4D Story in the host's own voice builds trust. A 360 video shows the place.
+- A community history page tells visitors why the place matters. Good reviews, and kind replies to them, bring more bookings.
 - Post often with short captions and hashtags like the place name and the craft.
 - Reply to messages and booking requests quickly.
 """
@@ -209,6 +217,8 @@ def _brief(e: Experience) -> dict:
         "host": e.host.full_name,
         "place": ", ".join(x for x in [e.host.community, e.host.province] if x),
         "host_verified": e.host.verification_status == "verified",
+        "rating": e.rating,
+        "reviews": e.rating_count,
     }
 
 
@@ -257,6 +267,9 @@ def _run_tool(name: str, args: dict, me: Profile, db: Session, shown: list, butt
         if e is None:
             return {"error": "Not found or not live"}
         lessons = db.scalars(select(Lesson).where(Lesson.experience_id == e.id).order_by(Lesson.position)).all()
+        recent = db.scalars(
+            select(Review).where(Review.experience_id == e.id).order_by(Review.created_at.desc()).limit(3)
+        ).all()
         return {
             **_brief(e),
             "description": (e.description or "")[:1200],
@@ -268,6 +281,8 @@ def _run_tool(name: str, args: dict, me: Profile, db: Session, shown: list, butt
             "has_4d_story": bool(e.story and e.story.get("cards")),
             "lessons": [{"title": l.title, "free": l.is_free, "minutes": round(l.duration_seconds / 60)} for l in lessons]
             if e.kind == "online" else None,
+            "recent_reviews": [{"stars": r.rating, "comment": r.comment[:200]} for r in recent],
+            "community_story": (e.host.community_story or "")[:600],
         }
 
     if name == "check_availability":

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { APIProvider, Map, AdvancedMarker } from "@vis.gl/react-google-maps";
-import { Search, MapPin, Route, ChevronRight, Star, MonitorPlay, Crown } from "lucide-react";
+import { Search, MapPin, Route, ChevronRight, MonitorPlay, Crown, Image } from "lucide-react";
 import GoPremiumSheet from "../../components/GoPremiumSheet.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import RootsieBubble from "../../components/RootsieBubble.jsx";
+import { RatingBadge } from "../../components/Stars.jsx";
 import { api } from "../../lib/api.js";
 import { rand, duration } from "../../utils/format.js";
 
@@ -174,8 +175,8 @@ export default function Explore() {
                 {e.image_url ? (
                   <img className="listing-photo" src={e.image_url} alt="" style={{ width: 72, height: 72 }} />
                 ) : (
-                  <div className="listing-photo" style={{ width: 72, height: 72 }}>
-                    [PHOTO]
+                  <div className="listing-photo saved-noimg" style={{ width: 72, height: 72 }}>
+                    <Image size={22} />
                   </div>
                 )}
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -185,10 +186,7 @@ export default function Explore() {
                     {mode === "visit" && ` · ${duration(e.duration_minutes)}`}
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
-                    <span className="rating">
-                      <Star size={14} fill="#E0A526" color="#E0A526" />
-                      New
-                    </span>
+                    <RatingBadge rating={e.rating} count={e.rating_count} />
                     <span className="price">{mode === "online" ? "Video lessons" : rand(e.price)}</span>
                   </div>
                 </div>

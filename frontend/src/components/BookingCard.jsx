@@ -1,3 +1,4 @@
+import { Children } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, Users, MessageSquareText } from "lucide-react";
 import Avatar from "./Avatar.jsx";
@@ -49,7 +50,7 @@ export default function BookingCard({ booking: b, side, children }) {
         </button>
       </div>
 
-      {children && <div className="booking-card-actions">{children}</div>}
+      {Children.toArray(children).length > 0 && <div className="booking-card-actions">{children}</div>}
     </article>
   );
 }

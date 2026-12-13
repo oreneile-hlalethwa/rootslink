@@ -1,18 +1,21 @@
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
 from app.media import is_our_media
-from app.models import Experience, Profile
+from app.models import Experience, ExperienceView, Profile
 from app.sound_library import is_library_sound, library
 from app.routers.me import _get_or_create_profile
 from app.schemas import CATEGORIES, ExperienceIn, ExperienceOut, SoundOut, StatusIn, StoryIn
 
 router = APIRouter(prefix="/experiences", tags=["experiences"])
+SA_TIME = timezone(timedelta(hours=2))
 
 
 def _require_host(token: dict, db: Session) -> Profile:
@@ -112,6 +115,15 @@ def get_experience(experience_id: uuid.UUID, token: dict = Depends(current_user)
     is_owner = experience is not None and str(experience.host_id) == token["sub"]
     if experience is None or (experience.status != "live" and not is_owner):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Experience not found")
+    if not is_owner:
+        # One view per person per day, for the host's Insights
+        _get_or_create_profile(token, db)
+        db.execute(
+            pg_insert(ExperienceView)
+            .values(experience_id=experience.id, viewer_id=uuid.UUID(token["sub"]), day=datetime.now(SA_TIME).date())
+            .on_conflict_do_nothing()
+        )
+        db.commit()
     return experience
 
 
