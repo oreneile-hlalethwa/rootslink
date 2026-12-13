@@ -1,0 +1,213 @@
+
+/* Visitor signup — matching the host signup design */
+
+.visitor-signup {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.visitor-signup *,
+.visitor-signup *::before,
+.visitor-signup *::after {
+  box-sizing: border-box;
+}
+
+.visitor-signup .step-title {
+  margin: 24px 0 8px;
+  color: var(--text);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.visitor-signup .subtitle {
+  margin: 0 0 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.visitor-signup .form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.visitor-signup .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.visitor-signup .field label,
+.visitor-signup .field-label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.visitor-signup input:not([type="checkbox"]):not([type="radio"]),
+.visitor-signup select {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.visitor-signup input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.visitor-signup input:focus,
+.visitor-signup select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.visitor-signup .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.visitor-signup .chip {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.visitor-signup .chip:hover {
+  border-color: var(--green);
+}
+
+.visitor-signup .chip.active {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.visitor-signup .spacer {
+  min-height: 24px;
+}
+
+.visitor-signup .form-message.error {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e7b8ad;
+  border-radius: 10px;
+  background: #fff4f1;
+  color: #9b3f2d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.visitor-signup .btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: var(--white);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.visitor-signup .btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.visitor-signup .btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.visitor-signup .footer-text {
+  margin-top: 24px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.visitor-signup .footer-text a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.visitor-signup .footer-text a:hover {
+  text-decoration: underline;
+}
+
+.visitor-signup .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: visitor-signup-spin 0.7s linear infinite;
+}
+
+@keyframes visitor-signup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .visitor-signup {
+    padding: 24px 20px;
+  }
+
+  .visitor-signup .step-title {
+    font-size: 25px;
+  }
+
+  .visitor-signup .chips {
+    gap: 8px;
+  }
+
+  .visitor-signup .chip {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}

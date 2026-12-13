@@ -1,0 +1,127 @@
+
+.host-signup {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px 24px;
+  background: var(--cream);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+.host-signup .step-header {
+  margin-bottom: 12px;
+}
+
+.host-signup .step-title {
+  margin-top: 28px;
+  color: var(--text);
+  font-size: 27px;
+  line-height: 1.25;
+}
+
+.host-signup .subtitle {
+  margin-top: 8px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.host-signup .form {
+  margin-top: 32px;
+  gap: 20px;
+}
+
+.host-signup .field label,
+.host-signup .field-label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.host-signup .field input,
+.host-signup .field select {
+  min-width: 0;
+  height: 50px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--text);
+}
+
+.host-signup .field input:focus,
+.host-signup .field select:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.host-signup .chip {
+  border-color: var(--border);
+  background: var(--white);
+  color: var(--text);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.host-signup .chip.active {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.host-signup .upload-box {
+  min-width: 0;
+  border-color: #C9D8CD;
+  background: #F3F7F3;
+  color: var(--green);
+}
+
+.host-signup .upload-box.has-file {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.host-signup .privacy-note {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.host-signup .btn-primary {
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--green);
+  color: var(--white);
+  transition: background 0.2s ease;
+}
+
+.host-signup .btn-primary:hover:not(:disabled) {
+  background: #244936;
+}
+
+.host-signup .btn-primary:disabled {
+  background: #E6E9E5;
+  color: #7C857D;
+}
+
+.host-signup .footer-text {
+  margin-top: 22px;
+  color: var(--text-muted);
+}
+
+.host-signup .footer-text a {
+  color: var(--green);
+}
+
+.host-signup .form-message.error {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+  .host-signup {
+    padding: 24px 20px;
+  }
+
+  .host-signup .field-row {
+    grid-template-columns: 1fr;
+  }
+}

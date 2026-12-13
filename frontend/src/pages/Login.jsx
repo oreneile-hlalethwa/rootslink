@@ -1,21 +1,33 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, Check } from "lucide-react";
-import PasswordInput from "../components/PasswordInput.jsx";
-import { supabase } from "../lib/supabase.js";
 
-// Turns Supabase error messages into plain words for users
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  Sprout,
+} from "lucide-react";
+import PasswordInput from "../components/PasswordInput.jsx";
+import { supabase, supabaseReady } from "../lib/supabase.js";
+import { api } from "../lib/api.js";
+import "../styles/login.css";
+
 function friendlyError(message = "") {
-  if (message.includes("Invalid login credentials")) return "Wrong email or password. Please try again.";
-  if (message.includes("Email not confirmed")) return "Please confirm your email first. Check your inbox for the link.";
+  if (message.includes("Invalid login credentials")) {
+    return "Wrong email or password. Please try again.";
+  }
+
+  if (message.includes("Email not confirmed")) {
+    return "Please confirm your email first. Check your inbox for the link.";
+  }
+
   return "Something went wrong. Please try again.";
 }
 
 export default function Login() {
-  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [role, setRole] = useState(params.get("role") === "host" ? "host" : "visitor");
-  const [status, setStatus] = useState("idle"); // idle | loading | done
+
+  const [status, setStatus] = useState("idle");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -23,116 +35,235 @@ export default function Login() {
 
   async function handleLogin(e) {
     e.preventDefault();
+
     if (status !== "idle") return;
+
     setError("");
     setNotice("");
-    setStatus("loading");
 
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (loginError) {
-      setStatus("idle");
-      setError(friendlyError(loginError.message));
+    if (!supabaseReady || !supabase) {
+      setError("Login is temporarily unavailable. Please try again later.");
       return;
     }
 
-    // Send the user to the home screen of the role they signed up with
-    const accountRole = data.user?.user_metadata?.role === "host" ? "host" : "visitor";
-    setStatus("done");
-    setTimeout(() => navigate(`/${accountRole}/home`, { replace: true }), 700);
+    setStatus("loading");
+
+    try {
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+      if (loginError) {
+        setError(friendlyError(loginError.message));
+        return;
+      }
+
+      if (!data.user) {
+        setError("We couldn't verify your account. Please try again.");
+        return;
+      }
+
+      const profile = await api("/me");
+
+      if (!["host", "visitor"].includes(profile?.role)) {
+        await supabase.auth.signOut();
+        setError(
+          "We couldn't verify your account type. Please contact support."
+        );
+        return;
+      }
+
+      navigate(`/${profile.role}/home`, { replace: true });
+    } catch (err) {
+      console.error("Login or profile lookup failed:", err);
+
+      setError(
+        err.message === "Failed to fetch"
+          ? "We couldn't connect to the server. Please check that the backend is running and try again."
+          : err.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setStatus("idle");
+    }
   }
 
   async function handleForgotPassword(e) {
     e.preventDefault();
     setError("");
-    if (!email) {
-      setError("Enter your email above first, then tap Forgot password.");
+    setNotice("");
+
+    if (!supabaseReady || !supabase) {
+      setError("Password reset is temporarily unavailable.");
       return;
     }
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
-    });
-    if (resetError) setError("We couldn't send the reset email. Please try again.");
-    else setNotice("If that email has an account, a reset link is on its way.");
+
+    if (!email.trim()) {
+      setError("Enter your email address first, then select Forgot password.");
+      return;
+    }
+
+    try {
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/login`,
+        });
+
+      if (resetError) {
+        setError("We couldn't send the reset email. Please try again.");
+      } else {
+        setNotice(
+          "If that email has an account, a reset link is on its way."
+        );
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    }
   }
 
-  const label =
-    status === "loading" ? "Logging in..." : status === "done" ? "Welcome!" : `Log in as ${role}`;
-
   return (
-    <div className="auth">
-      <button type="button" className="back-btn" aria-label="Back" onClick={() => navigate("/welcome")}>
-        <ChevronLeft size={24} />
+    <main className="login-page">
+      <button
+        type="button"
+        className="login-back"
+        aria-label="Back to welcome page"
+        onClick={() => navigate("/welcome")}
+      >
+        <ChevronLeft size={20} />
+        <span>Back to welcome</span>
       </button>
 
-      <h1 style={{ marginTop: 24 }}>Welcome back</h1>
-      <p className="subtitle">Log in to continue to RootsLink.</p>
+      <section className="login-card">
+        <Link to="/welcome" className="login-brand" aria-label="RootsLink home">
+          <span className="login-brand-icon">
+            <Sprout size={30} strokeWidth={1.8} />
+          </span>
 
-      <div className="tabs" role="tablist" aria-label="Account type">
-        {["visitor", "host"].map((r) => (
-          <button
-            key={r}
-            type="button"
-            role="tab"
-            aria-selected={role === r}
-            className={`tab ${role === r ? "active" : ""}`}
-            onClick={() => setRole(r)}
-          >
-            {r === "visitor" ? "Visitor" : "Host"}
-          </button>
-        ))}
-      </div>
+          <span className="login-brand-name">
+            Roots<span>Link</span>
+          </span>
+        </Link>
 
-      <form className="form" onSubmit={handleLogin}>
-        <div className="field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            placeholder="Enter your email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+        <div className="login-heading">
+          <span className="login-eyebrow">WELCOME BACK TO ROOTSLINK</span>
+          <h1>Welcome back.</h1>
+          <p>
+            Sign in to continue your journey and reconnect with the
+            experiences that matter to you.
+          </p>
         </div>
-        <PasswordInput
-          id="password"
-          label="Password"
-          placeholder="Enter your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <a href="#" className="link" style={{ alignSelf: "flex-end", fontSize: 13 }} onClick={handleForgotPassword}>
-          Forgot password?
-        </a>
 
-        {error && (
-          <div className="form-message error" role="alert">
-            {error}
+        <form className="login-form" onSubmit={handleLogin}>
+          <div className="login-field">
+            <label htmlFor="login-email">Email address</label>
+            <input
+              id="login-email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
-        )}
-        {notice && (
-          <div className="form-message success" role="status">
-            {notice}
+
+          <div className="login-password-field">
+            <PasswordInput
+              id="login-password"
+              label="Password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
-        )}
 
-        <button
-          type="submit"
-          className={`btn-primary ${status === "done" ? "done" : ""}`}
-          aria-busy={status === "loading"}
-        >
-          {status === "loading" && <span className="spinner" aria-hidden="true" />}
-          {status === "done" && <Check size={20} />}
-          {label}
-        </button>
-      </form>
+          <div className="login-forgot-row">
+            <button
+              type="button"
+              className="login-forgot"
+              onClick={handleForgotPassword}
+            >
+              Forgot password?
+            </button>
+          </div>
 
-      <div className="spacer" />
-      <div className="footer-text">
-        New to RootsLink? <Link to={`/signup/${role}`}>Sign up</Link>
-      </div>
-    </div>
+          {error && (
+            <div className="login-message login-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="login-message login-success" role="status">
+              {notice}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={status === "loading"}
+            aria-busy={status === "loading"}
+          >
+            {status === "loading" ? (
+              <>
+                <span className="login-spinner" aria-hidden="true" />
+                Signing you in...
+              </>
+            ) : (
+              <>
+                Sign in to RootsLink
+                <ArrowRight size={19} />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="login-divider">
+          <span>NEW TO ROOTSLINK?</span>
+        </div>
+
+        <div className="login-signup-links">
+          <Link to="/signup-visitor" className="login-signup-link">
+            <span className="login-signup-icon">
+              <Sprout size={20} />
+            </span>
+
+            <span className="login-signup-copy">
+              <strong>Join as a visitor</strong>
+              <small>Discover and experience local culture.</small>
+            </span>
+
+            <ArrowRight size={18} className="login-signup-arrow" />
+          </Link>
+
+          <Link to="/signup-host" className="login-signup-link">
+            <span className="login-signup-icon">
+              <Check size={20} />
+            </span>
+
+            <span className="login-signup-copy">
+              <strong>Register as a host</strong>
+              <small>Share your culture and local experiences.</small>
+            </span>
+
+            <ArrowRight size={18} className="login-signup-arrow" />
+          </Link>
+        </div>
+
+        <div className="login-trust-note">
+          <Sprout size={17} />
+          <p>
+            Rooted in tradition. Connected through technology.
+          </p>
+        </div>
+      </section>
+
+      <footer className="login-footer">
+        <span>© 2026 RootsLink</span>
+        <span>Discover · Experience · Connect</span>
+      </footer>
+    </main>
   );
 }

@@ -30,8 +30,8 @@ export default function App() {
         <Route path="/" element={<Splash />} />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/signup/visitor" element={<SignupVisitor />} />
-        <Route path="/signup/host" element={<SignupHost />} />
+        <Route path="/signup-visitor" element={<SignupVisitor />} />
+        <Route path="/signup-host" element={<SignupHost />} />
 
         <Route path="/visitor/home" element={visitor(<VisitorHome />)} />
         <Route path="/visitor/explore" element={visitor(<Explore />)} />
