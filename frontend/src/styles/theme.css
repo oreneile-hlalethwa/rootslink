@@ -5826,3 +5826,26 @@ button.sound-opt.on,
     animation: none;
   }
 }
+
+/* ---------- Stop iPhone Safari zooming in when you tap a box ----------
+   Safari zooms into any text box with text smaller than 16px. Every box is at least 16px,
+   so the screen stays still (for example on the card form, so the card flip animation stays in view). */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+.field input,
+.field select,
+.field textarea,
+.search-box input,
+.select-plain,
+.note-input,
+.comment-input,
+.caption-input,
+.chat-form input,
+.review-textarea,
+.story-textarea {
+  font-size: 16px;
+}
