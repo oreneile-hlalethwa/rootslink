@@ -4,6 +4,7 @@ import { QrCode, TrendingUp, TrendingDown, Lightbulb, ImagePlus, ChevronRight, A
 import TopBar from "../../components/TopBar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
+import RootsieBubble from "../../components/RootsieBubble.jsx";
 import { api } from "../../lib/api.js";
 import { money, timeAgo } from "../../utils/format.js";
 
@@ -143,6 +144,7 @@ export default function HostHome() {
         )}
       </main>
 
+      <RootsieBubble label="Hosting tips" />
       <BottomNav role="host" />
     </div>
   );

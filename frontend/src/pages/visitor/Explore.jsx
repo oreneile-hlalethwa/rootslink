@@ -6,6 +6,7 @@ import GoPremiumSheet from "../../components/GoPremiumSheet.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
+import RootsieBubble from "../../components/RootsieBubble.jsx";
 import { api } from "../../lib/api.js";
 import { rand, duration } from "../../utils/format.js";
 
@@ -199,6 +200,7 @@ export default function Explore() {
 
       {premiumSheet && <GoPremiumSheet onClose={() => setPremiumSheet(false)} onDone={() => setPremiumSheet(false)} />}
 
+      <RootsieBubble />
       <BottomNav role="visitor" />
     </div>
   );

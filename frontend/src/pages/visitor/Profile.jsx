@@ -52,7 +52,7 @@ export default function VisitorProfile() {
             detail={profile?.premium_until && new Date(profile.premium_until) > new Date() ? `Active until ${shortDate(profile.premium_until)}` : "Not active"}
             onClick={() => navigate("/visitor/wallet")}
           />
-          <MenuRow Icon={CircleHelp} label="Help and support" />
+          <MenuRow Icon={CircleHelp} label="Help and support" detail="Ask Rootsie" onClick={() => navigate("/help")} />
         </section>
 
         <section className="menu-card">

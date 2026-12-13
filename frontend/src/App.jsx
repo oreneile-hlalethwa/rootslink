@@ -35,6 +35,7 @@ import LessonsManager from "./pages/host/LessonsManager.jsx";
 import EditProfile from "./pages/EditProfile.jsx";
 import Saved from "./pages/visitor/Saved.jsx";
 import Payout from "./pages/host/Payout.jsx";
+import Rootsie from "./pages/Rootsie.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="/experience/:id/vr" element={<ProtectedRoute>{<VRPage />}</ProtectedRoute>} />
         <Route path="/lesson/:id" element={<ProtectedRoute>{<LessonPage />}</ProtectedRoute>} />
         <Route path="/profile/edit" element={<ProtectedRoute>{<EditProfile />}</ProtectedRoute>} />
+        <Route path="/help" element={<ProtectedRoute>{<Rootsie />}</ProtectedRoute>} />
       </Routes>
     </div>
   );

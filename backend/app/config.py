@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
+    # Rootsie, the AI helper. The key stays on the server; the app never sees it.
+    anthropic_api_key: str = ""
+    rootsie_model: str = "claude-haiku-5-5"
+    rootsie_daily_limit: int = 30  # messages per user per day
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

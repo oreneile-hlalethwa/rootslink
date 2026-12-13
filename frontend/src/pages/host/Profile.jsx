@@ -106,7 +106,7 @@ export default function HostProfile() {
           <MenuRow Icon={PiggyBank} label="Money hub" detail="Statements" onClick={() => navigate("/host/money")} />
           <MenuRow Icon={Landmark} label="Payout details" onClick={() => navigate("/host/payout")} />
           <MenuRow Icon={Star} label="Reviews" />
-          <MenuRow Icon={CircleHelp} label="Help and support" />
+          <MenuRow Icon={CircleHelp} label="Help and support" detail="Ask Rootsie" onClick={() => navigate("/help")} />
         </section>
 
         <section className="menu-card">

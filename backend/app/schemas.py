@@ -572,3 +572,33 @@ class LessonDetail(LessonOut):
 
 class WatchIn(BaseModel):
     seconds: int = Field(ge=1, le=60)
+
+
+# ---------- Rootsie (AI helper) ----------
+
+class ChatTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=1500)
+
+
+class AssistantIn(BaseModel):
+    messages: list[ChatTurn] = Field(min_length=1, max_length=20)
+
+    @field_validator("messages")
+    @classmethod
+    def ends_with_user(cls, v: list[ChatTurn]) -> list[ChatTurn]:
+        if v[-1].role != "user":
+            raise ValueError("The last message must be yours")
+        return v
+
+
+class AssistantButton(BaseModel):
+    label: str
+    path: str
+
+
+class AssistantOut(BaseModel):
+    reply: str
+    experiences: list[ExperienceOut] = []
+    buttons: list[AssistantButton] = []
+    left_today: int

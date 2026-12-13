@@ -5132,3 +5132,319 @@ button.sound-opt.on,
   justify-content: center;
   flex-shrink: 0;
 }
+
+/* ---------- Rootsie ---------- */
+.rootsie-screen {
+  background: linear-gradient(180deg, #EAF1FC 0%, var(--cream) 260px);
+}
+
+.rootsie-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 4px 16px;
+}
+
+.rootsie-head b {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 18px;
+}
+
+.rootsie-head span span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.rootsie-stage-wrap {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.rootsie-stage-wrap::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 90px;
+  height: 12px;
+  margin-left: -45px;
+  border-radius: 50%;
+  background: rgba(31, 31, 31, 0.12);
+  pointer-events: none;
+}
+
+.rootsie-stage-wrap.compact::after {
+  width: 60px;
+  margin-left: -30px;
+}
+
+.rootsie-stage {
+  width: 100%;
+  max-width: 260px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height 0.3s ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rootsie-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.rootsie-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rootsie-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rootsie-msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rootsie-msg p {
+  margin: 0;
+}
+
+.rootsie-msg p + p,
+.rootsie-msg p + ul,
+.rootsie-msg ul + p {
+  margin-top: 6px;
+}
+
+.rootsie-msg ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rootsie-msg.bot {
+  align-self: flex-start;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 6px;
+}
+
+.rootsie-msg.me {
+  align-self: flex-end;
+  background: var(--terracotta);
+  color: #FFFFFF;
+  border-bottom-right-radius: 6px;
+}
+
+.rootsie-msg.error {
+  background: #FBF1EC;
+  color: #8A3A1A;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rootsie-msg.typing {
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+}
+
+.rootsie-msg.typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9A9A9A;
+  animation: rootsie-dot 1s infinite ease-in-out;
+}
+
+.rootsie-msg.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.rootsie-msg.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes rootsie-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.rootsie-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rootsie-suggest button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid #C9DAF5;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rootsie-suggest button.go {
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+}
+
+.rootsie-cards {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -14px;
+  padding: 0 14px 2px;
+}
+
+.rootsie-card {
+  flex: 0 0 168px;
+  padding: 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  color: var(--text);
+}
+
+.rootsie-card img,
+.rootsie-card-noimg {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  margin-bottom: 5px;
+  background: var(--cream);
+}
+
+.rootsie-card-noimg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.rootsie-card b,
+.rootsie-card span {
+  padding: 0 10px;
+}
+
+.rootsie-card b {
+  font-size: 14px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rootsie-card span {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rootsie-card .price {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rootsie-left {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.rootsie-bubble {
+  position: fixed;
+  z-index: 15;
+  right: max(14px, calc(50vw - 215px + 14px));
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rootsie-bubble-face {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 6px 18px rgba(31, 31, 31, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rootsie-bob 3s ease-in-out infinite;
+}
+
+.rootsie-bubble-label {
+  margin-right: -10px;
+  padding: 7px 18px 7px 12px;
+  border-radius: 999px 0 0 999px;
+  background: var(--text);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@keyframes rootsie-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rootsie-bubble-face,
+  .rootsie-msg.typing span {
+    animation: none;
+  }
+}

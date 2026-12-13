@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import bookings, experiences, lessons, me, messages, social, wallet
+from app.routers import assistant, bookings, experiences, lessons, me, messages, social, wallet
 
 app = FastAPI(title="RootsLink API", version="0.1.0")
 
@@ -22,6 +22,7 @@ app.include_router(social.router)
 app.include_router(messages.router)
 app.include_router(bookings.router)
 app.include_router(lessons.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health", tags=["system"])
