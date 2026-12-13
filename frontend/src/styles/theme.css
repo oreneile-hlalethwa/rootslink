@@ -5749,3 +5749,80 @@ button.sound-opt.on,
 .notif-kind.review_reply {
   background: var(--green);
 }
+
+/* ---------- Rootsie voice ---------- */
+.icon-btn.voice-on {
+  color: var(--terracotta);
+}
+
+.mic-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.mic-btn:disabled {
+  opacity: 0.4;
+}
+
+.mic-btn.on {
+  background: #D93B2B;
+  color: #FFFFFF;
+}
+
+.mic-btn.on::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #D93B2B;
+  animation: mic-pulse 1.2s ease-out infinite;
+}
+
+@keyframes mic-pulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.rootsie-msg.bot {
+  position: relative;
+}
+
+.replay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--text-muted);
+}
+
+.replay-btn.on {
+  background: var(--terracotta);
+  color: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.on::after {
+    animation: none;
+  }
+}

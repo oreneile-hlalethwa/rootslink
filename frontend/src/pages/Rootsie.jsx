@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, SendHorizontal, Image, RotateCcw } from "lucide-react";
+import { ChevronLeft, SendHorizontal, Image, RotateCcw, Mic, Volume2, VolumeX } from "lucide-react";
 import RootsieAvatar from "../components/RootsieAvatar.jsx";
 import { api } from "../lib/api.js";
 import { sized } from "../lib/upload.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { rand } from "../utils/format.js";
+import { canListen, canSpeak, listen, primeSpeech, speak, stopSpeaking } from "../lib/voice.js";
 
 const SUGGESTIONS = {
   visitor: ["Suggest something for me", "Food experiences this weekend", "Learn a craft online", "How does Premium work?"],
@@ -13,6 +14,22 @@ const SUGGESTIONS = {
 };
 
 const storageKey = (id) => `rootsie:${id}`;
+
+function loadVoicePref() {
+  try {
+    return localStorage.getItem("rootsie:voice") === "on";
+  } catch {
+    return false;
+  }
+}
+
+function saveVoicePref(on) {
+  try {
+    localStorage.setItem("rootsie:voice", on ? "on" : "off");
+  } catch {
+    // storage blocked: the choice lasts until the page closes
+  }
+}
 
 function loadChat(id) {
   try {
@@ -63,16 +80,84 @@ export default function Rootsie() {
   const [busy, setBusy] = useState(false);
   const [mood, setMood] = useState("hello");
   const [left, setLeft] = useState(null);
+  const [voiceOn, setVoiceOn] = useState(loadVoicePref);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(null); // index of the message being read out
   const bodyRef = useRef(null);
+  const stopListening = useRef(null);
+  const micAvailable = canListen();
+  const voiceAvailable = canSpeak();
+
+  // Stop talking and listening when leaving the screen
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      stopListening.current?.();
+    },
+    []
+  );
+
+  function say(textToSay, index) {
+    if (!voiceAvailable) return;
+    speak(textToSay, {
+      onStart: () => setSpeaking(index),
+      onEnd: () => setSpeaking((s) => (s === index ? null : s)),
+    });
+  }
+
+  function hush() {
+    stopSpeaking();
+    setSpeaking(null);
+  }
+
+  function toggleVoice() {
+    primeSpeech();
+    const next = !voiceOn;
+    setVoiceOn(next);
+    saveVoicePref(next);
+    if (!next) hush();
+  }
+
+  function toggleMic() {
+    if (listening) {
+      stopListening.current?.();
+      return;
+    }
+    primeSpeech();
+    hush();
+    setText("");
+    setListening(true);
+    setMood("listening");
+    stopListening.current = listen({
+      onText: (words) => setText(words),
+      onDone: (words) => {
+        setListening(false);
+        stopListening.current = null;
+        if (words) send(words, undefined, true);
+        else {
+          setText("");
+          setMood("idle");
+        }
+      },
+      onError: (message) => {
+        setListening(false);
+        stopListening.current = null;
+        setMood("idle");
+        setMessages((list) => [...list, { role: "assistant", content: message, error: true }]);
+      },
+    });
+  }
 
   useEffect(() => {
     if (profile?.id) saveChat(profile.id, messages);
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy, profile?.id]);
 
-  async function send(raw, base = messages) {
+  async function send(raw, base = messages, spoken = false) {
     const content = (raw ?? text).trim();
     if (!content || busy) return;
+    primeSpeech();
+    hush();
     setText("");
     const next = [...base.filter((m) => !m.error), { role: "user", content }];
     setMessages(next);
@@ -85,9 +170,12 @@ export default function Rootsie() {
 
     try {
       const res = await api("/assistant/chat", { method: "POST", body: { messages: history } });
-      setMessages((list) => [...list, { role: "assistant", content: res.reply, experiences: res.experiences, buttons: res.buttons }]);
+      const index = next.length; // the answer goes right after the question
+      setMessages([...next, { role: "assistant", content: res.reply, experiences: res.experiences, buttons: res.buttons }]);
       setLeft(res.left_today);
       setMood(res.experiences?.length ? "happy" : "talking");
+      // Answer out loud when the question was spoken, or when the voice is switched on
+      if (spoken || voiceOn) say(res.reply, index);
     } catch (err) {
       setMessages((list) => [...list, { role: "assistant", content: err.message, error: true, retry: content }]);
       setMood("idle");
@@ -102,6 +190,7 @@ export default function Rootsie() {
   }
 
   function startOver() {
+    hush();
     setMessages([]);
     setMood("hello");
   }
@@ -116,8 +205,19 @@ export default function Rootsie() {
         </button>
         <span style={{ flex: 1, minWidth: 0 }}>
           <b>Rootsie</b>
-          <span>{busy ? "Thinking..." : who === "host" ? "Your hosting helper" : "Your RootsLink helper"}</span>
+          <span>{listening ? "Listening..." : busy ? "Thinking..." : speaking !== null ? "Talking..." : who === "host" ? "Your hosting helper" : "Your RootsLink helper"}</span>
         </span>
+        {voiceAvailable && (
+          <button
+            type="button"
+            className={`icon-btn ${voiceOn ? "voice-on" : ""}`}
+            aria-label={voiceOn ? "Rootsie's voice is on. Tap to mute" : "Rootsie's voice is off. Tap to hear answers"}
+            aria-pressed={voiceOn}
+            onClick={toggleVoice}
+          >
+            {voiceOn ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
+        )}
         {messages.length > 0 && (
           <button type="button" className="icon-btn" aria-label="Start over" onClick={startOver}>
             <RotateCcw size={20} />
@@ -126,7 +226,7 @@ export default function Rootsie() {
       </header>
 
       <div className={`rootsie-stage-wrap ${compact ? "compact" : ""}`}>
-        <RootsieAvatar mood={mood} height={compact ? 120 : 190} />
+        <RootsieAvatar mood={mood} height={compact ? 120 : 190} speaking={speaking !== null} />
       </div>
 
       <main className="chat-body rootsie-body" ref={bodyRef} aria-live="polite">
@@ -158,6 +258,20 @@ export default function Rootsie() {
             <div key={i} className="rootsie-turn">
               <div className={`rootsie-msg bot ${m.error ? "error" : ""}`}>
                 <RichReply text={m.content} />
+                {voiceAvailable && !m.error && (
+                  <button
+                    type="button"
+                    className={`replay-btn ${speaking === i ? "on" : ""}`}
+                    aria-label={speaking === i ? "Stop" : "Hear this"}
+                    onClick={() => {
+                      primeSpeech();
+                      if (speaking === i) hush();
+                      else say(m.content, i);
+                    }}
+                  >
+                    {speaking === i ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  </button>
+                )}
                 {m.error && m.retry && (
                   <button type="button" className="mini-btn" onClick={() => retry(m)}>
                     Try again
@@ -213,10 +327,26 @@ export default function Rootsie() {
             send();
           }}
         >
+          {micAvailable && (
+            <button
+              type="button"
+              className={`mic-btn ${listening ? "on" : ""}`}
+              aria-label={listening ? "Stop listening" : "Talk to Rootsie"}
+              aria-pressed={listening}
+              disabled={busy}
+              onClick={toggleMic}
+            >
+              <Mic size={20} />
+            </button>
+          )}
           <input
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={who === "host" ? "Ask about your listings..." : "What would you like to do?"}
+            onChange={(e) => {
+              if (speaking !== null) hush();
+              setText(e.target.value);
+            }}
+            readOnly={listening}
+            placeholder={listening ? "Listening..." : who === "host" ? "Ask about your listings..." : "What would you like to do?"}
             maxLength={1500}
             aria-label="Message Rootsie"
             enterKeyHint="send"

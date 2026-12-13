@@ -5,9 +5,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 const MODEL_URL = "/models/rootsie.glb";
 
 // Rootsie in 3D. The page tells it what to do with `mood`:
-// "hello" waves, "thinking" paces, "talking" moves the mouth, "happy" jumps, tapping makes it dance.
-export default function RootsieAvatar({ mood = "idle", height = 180 }) {
+// "hello" waves, "thinking" paces, "listening" leans in, "talking" moves the mouth, "happy" jumps,
+// tapping makes it dance. While `speaking` is true the mouth keeps moving (for the voice).
+export default function RootsieAvatar({ mood = "idle", height = 180, speaking = false }) {
   const box = useRef(null);
+  const speakingRef = useRef(speaking);
+  speakingRef.current = speaking;
   const api = useRef(null); // functions the mood effect can call once the model is loaded
   const [failed, setFailed] = useState(false);
 
@@ -87,7 +90,7 @@ export default function RootsieAvatar({ mood = "idle", height = 180 }) {
           },
           loop(name) {
             base = name;
-            fadeTo(reduced ? "idle" : name);
+            fadeTo(reduced || !actions[name] ? "idle" : name);
           },
           talk(ms) {
             talkUntil = performance.now() + ms;
@@ -110,11 +113,17 @@ export default function RootsieAvatar({ mood = "idle", height = 180 }) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (mixer) mixer.update(dt);
       const now = performance.now();
-      if (mouth && now < talkUntil) {
+      const listening = base === "listen";
+      if (head) {
+        // Lean in and tilt the head while listening
+        const target = listening ? 0.18 : 0;
+        head.rotation.z += (target - head.rotation.z) * 0.1;
+      }
+      if (mouth && (now < talkUntil || speakingRef.current)) {
         const t = now / 1000;
         const open = Math.abs(Math.sin(t * 13)) * 0.9 + 0.35;
         mouth.scale.set(1 + open * 0.15, open, 1);
-        if (head) head.rotation.z = Math.sin(t * 5) * 0.05;
+        if (head && !listening) head.rotation.z = Math.sin(t * 5) * 0.05;
       }
       renderer.render(scene, camera);
     }
@@ -145,13 +154,15 @@ export default function RootsieAvatar({ mood = "idle", height = 180 }) {
         a.once("wave");
       } else if (mood === "thinking") {
         a.loop("walk");
+      } else if (mood === "listening") {
+        a.loop("listen"); // no clip with this name: stays on idle and leans the head in
       } else if (mood === "happy") {
         a.loop("idle");
         a.once("jump");
-        a.talk(2600);
+        if (!speakingRef.current) a.talk(2600);
       } else if (mood === "talking") {
         a.loop("idle");
-        a.talk(2600);
+        if (!speakingRef.current) a.talk(2600);
       } else {
         a.loop("idle");
       }
