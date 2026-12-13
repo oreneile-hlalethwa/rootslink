@@ -25,20 +25,105 @@ class ProfileOut(BaseModel):
     pay_code: str | None = None
     premium_until: datetime | None = None
     avatar_url: str | None = None
+    bio: str = ""
 
 
 class ProfileUpdate(BaseModel):
     """Fields a user may change themselves. Role and verification are not here on purpose."""
 
-    full_name: str | None = None
-    phone: str | None = None
-    country: str | None = None
-    interests: list[str] | None = None
-    province: str | None = None
-    community: str | None = None
-    offerings: list[str] | None = None
-    languages: str | None = None
+    full_name: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=30)
+    country: str | None = Field(default=None, max_length=80)
+    interests: list[str] | None = Field(default=None, max_length=12)
+    province: str | None = Field(default=None, max_length=40)
+    community: str | None = Field(default=None, max_length=120)
+    offerings: list[str] | None = Field(default=None, max_length=12)
+    languages: str | None = Field(default=None, max_length=200)
     avatar_url: str | None = Field(default=None, max_length=500)
+    bio: str | None = Field(default=None, max_length=300)
+
+    @field_validator("full_name")
+    @classmethod
+    def name_not_empty(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Enter your name")
+        return v
+
+    @field_validator("phone", "country", "province", "community", "languages", "bio")
+    @classmethod
+    def trim(cls, v: str | None) -> str | None:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("interests", "offerings")
+    @classmethod
+    def short_tags(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        clean = []
+        for tag in v:
+            tag = tag.strip()
+            if not tag or len(tag) > 40:
+                raise ValueError("Each tag must be 1 to 40 characters")
+            if tag not in clean:
+                clean.append(tag)
+        return clean
+
+
+# ---------- Payout details ----------
+
+# Universal branch codes, so hosts don't have to look theirs up
+BANKS = {
+    "Absa": "632005",
+    "African Bank": "430000",
+    "Bank Zero": "888000",
+    "Capitec": "470010",
+    "Discovery Bank": "679000",
+    "FNB": "250655",
+    "Investec": "580105",
+    "Nedbank": "198765",
+    "Old Mutual": "462005",
+    "Standard Bank": "051001",
+    "TymeBank": "678910",
+}
+
+
+class PayoutIn(BaseModel):
+    bank: str
+    holder: str = Field(min_length=2, max_length=120)
+    account_type: str = Field(pattern="^(cheque|savings)$")
+    account_number: str
+
+    @field_validator("bank")
+    @classmethod
+    def known_bank(cls, v: str) -> str:
+        if v not in BANKS:
+            raise ValueError("Choose your bank from the list")
+        return v
+
+    @field_validator("holder")
+    @classmethod
+    def clean_holder(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("account_number")
+    @classmethod
+    def digits_only(cls, v: str) -> str:
+        v = re.sub(r"[\s-]", "", v)
+        if not re.fullmatch(r"[0-9]{6,16}", v):
+            raise ValueError("Account number must be 6 to 16 digits")
+        return v
+
+
+class PayoutOut(BaseModel):
+    bank: str
+    holder: str
+    account_type: str
+    last4: str
+    branch_code: str
+    updated_at: datetime | None = None
 
 
 CATEGORIES = ["Food", "Crafts", "History", "Music", "Nature", "Homestay", "Language", "Tour"]

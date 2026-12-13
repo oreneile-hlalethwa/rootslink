@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.models import Booking, Card, PaymentRequest, Post, PostLike, Profile, Transaction, Wallet
+from app.models import Booking, Card, PaymentRequest, PayoutAccount, Post, PostLike, Profile, Transaction, Wallet
 from app.notify import notify
 from app.routers.me import _get_or_create_profile, ensure_pay_code
 from app.schemas import (
@@ -325,11 +325,14 @@ def withdraw(data: WithdrawIn, token: dict = Depends(current_user), db: Session 
     me = _get_or_create_profile(token, db)
     if me.role != "host":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts can withdraw")
+    payout = db.get(PayoutAccount, me.id)
+    if payout is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Add your payout details first")
     wallet = _wallet(me.id, db, lock=True)
     if wallet.balance_cents < data.amount_cents:
         _insufficient()
     wallet.balance_cents -= data.amount_cents
-    tx = _record(db, me.id, "withdrawal", -data.amount_cents, "Withdrawal", "To your bank account")
+    tx = _record(db, me.id, "withdrawal", -data.amount_cents, "Withdrawal", f"To {payout.bank} ••{payout.account_number[-4:]}")
     db.commit()
     db.refresh(tx)
     return tx

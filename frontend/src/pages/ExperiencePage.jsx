@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Image, Globe, RotateCw, MapPin, BadgeCheck, MessageSquareText, Clock, Users, CalendarDays, Pencil, Lock, PlayCircle, Crown } from "lucide-react";
+import { ChevronLeft, Heart, Image, Globe, RotateCw, MapPin, BadgeCheck, MessageSquareText, Clock, Users, CalendarDays, Pencil, Lock, PlayCircle, Crown } from "lucide-react";
 import GoPremiumSheet from "../components/GoPremiumSheet.jsx";
 import Avatar from "../components/Avatar.jsx";
 import { api } from "../lib/api.js";
@@ -23,6 +23,7 @@ export default function ExperiencePage() {
   const [lessons, setLessons] = useState(null);
   const [premiumSheet, setPremiumSheet] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     api(`/experiences/${id}`)
@@ -35,6 +36,25 @@ export default function ExperiencePage() {
       .then((a) => setNextDate(a.days.find((d) => d.open)?.date || ""))
       .catch(() => setNextDate(""));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (role !== "visitor") return;
+    api("/me/saved/ids")
+      .then((ids) => setSaved(ids.includes(id)))
+      .catch(() => {});
+  }, [id, role]);
+
+  async function toggleSave() {
+    const next = !saved;
+    setSaved(next);
+    try {
+      await api(`/me/saved/${id}`, { method: next ? "PUT" : "DELETE" });
+      toast({ title: next ? "Saved" : "Removed from saved", detail: next ? "Find it under Profile, Saved experiences" : "" });
+    } catch (err) {
+      setSaved(!next);
+      toast({ title: "Couldn't save", detail: err.message });
+    }
+  }
 
   function loadLessons() {
     api(`/experiences/${id}/lessons`)
@@ -81,6 +101,11 @@ export default function ExperiencePage() {
         <button type="button" className="exp-round" style={{ left: 14 }} aria-label="Back" onClick={() => navigate(-1)}>
           <ChevronLeft size={22} />
         </button>
+        {role === "visitor" && !mine && (
+          <button type="button" className={`exp-round ${saved ? "saved" : ""}`} style={{ right: 14 }} aria-label={saved ? "Remove from saved" : "Save"} aria-pressed={saved} onClick={toggleSave}>
+            <Heart size={20} fill={saved ? "currentColor" : "none"} />
+          </button>
+        )}
         {photos.length > 1 && (
           <span className="exp-count">
             {photoIndex + 1} / {photos.length}

@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.config import settings
 from app.database import get_db
-from app.models import Profile
-from app.schemas import ProfileOut, ProfileUpdate
+from app.models import Experience, PayoutAccount, Profile, SavedExperience
+from app.schemas import BANKS, ExperienceOut, PayoutIn, PayoutOut, ProfileOut, ProfileUpdate
 
 router = APIRouter(prefix="/me", tags=["profile"])
 
@@ -74,3 +74,89 @@ def update_me(changes: ProfileUpdate, token: dict = Depends(current_user), db: S
     db.commit()
     db.refresh(profile)
     return profile
+
+
+# ---------- Payout details (hosts) ----------
+
+def _payout_out(acc: PayoutAccount) -> PayoutOut:
+    # Only the last 4 digits ever go back to the app
+    return PayoutOut(
+        bank=acc.bank,
+        holder=acc.holder,
+        account_type=acc.account_type,
+        last4=acc.account_number[-4:],
+        branch_code=acc.branch_code,
+        updated_at=acc.updated_at,
+    )
+
+
+def _require_host(token: dict, db: Session) -> Profile:
+    profile = _get_or_create_profile(token, db)
+    if profile.role != "host":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts have payout details")
+    return profile
+
+
+@router.get("/payout", response_model=PayoutOut | None)
+def read_payout(token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    host = _require_host(token, db)
+    acc = db.get(PayoutAccount, host.id)
+    return _payout_out(acc) if acc else None
+
+
+@router.put("/payout", response_model=PayoutOut)
+def save_payout(data: PayoutIn, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    host = _require_host(token, db)
+    acc = db.get(PayoutAccount, host.id)
+    if acc is None:
+        acc = PayoutAccount(user_id=host.id)
+        db.add(acc)
+    acc.bank = data.bank
+    acc.holder = data.holder
+    acc.account_type = data.account_type
+    acc.account_number = data.account_number
+    acc.branch_code = BANKS[data.bank]
+    db.commit()
+    db.refresh(acc)
+    return _payout_out(acc)
+
+
+# ---------- Saved experiences (visitors) ----------
+
+@router.get("/saved", response_model=list[ExperienceOut])
+def list_saved(token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(SavedExperience)
+        .where(SavedExperience.user_id == uuid.UUID(token["sub"]))
+        .order_by(SavedExperience.created_at.desc())
+    ).all()
+    # A saved experience the host took down stays saved but is hidden until it is live again
+    return [r.experience for r in rows if r.experience.status == "live"]
+
+
+@router.get("/saved/ids", response_model=list[uuid.UUID])
+def saved_ids(token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    return db.scalars(
+        select(SavedExperience.experience_id).where(SavedExperience.user_id == uuid.UUID(token["sub"]))
+    ).all()
+
+
+@router.put("/saved/{experience_id}", status_code=status.HTTP_204_NO_CONTENT)
+def save_experience(experience_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    me = _get_or_create_profile(token, db)
+    exp = db.get(Experience, experience_id)
+    if exp is None or exp.status != "live":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Experience not found")
+    if exp.host_id == me.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't save your own experience")
+    if db.get(SavedExperience, (me.id, experience_id)) is None:
+        db.add(SavedExperience(user_id=me.id, experience_id=experience_id))
+        db.commit()
+
+
+@router.delete("/saved/{experience_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unsave_experience(experience_id: uuid.UUID, token: dict = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.get(SavedExperience, (uuid.UUID(token["sub"]), experience_id))
+    if row:
+        db.delete(row)
+        db.commit()

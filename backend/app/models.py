@@ -31,6 +31,7 @@ class Profile(Base):
     verification_status: Mapped[str | None] = mapped_column(String(20), nullable=True)  # pending, verified, rejected
     pay_code: Mapped[str | None] = mapped_column(String(12), unique=True, nullable=True)  # hosts: the code inside their QR
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    bio: Mapped[str] = mapped_column(Text, default="")
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -363,3 +364,33 @@ class LessonWatch(Base):
     month: Mapped[str] = mapped_column(String(7), primary_key=True)  # 2026-12
     seconds: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class SavedExperience(Base):
+    """A visitor's saved (hearted) experience."""
+
+    __tablename__ = "saved_experiences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    experience_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiences.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    experience: Mapped["Experience"] = relationship(lazy="joined")
+
+
+class PayoutAccount(Base):
+    """Where a host's withdrawals go. The full account number never leaves the backend."""
+
+    __tablename__ = "payout_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    bank: Mapped[str] = mapped_column(String(40))
+    holder: Mapped[str] = mapped_column(String(120))
+    account_type: Mapped[str] = mapped_column(String(20))  # cheque or savings
+    account_number: Mapped[str] = mapped_column(String(20))
+    branch_code: Mapped[str] = mapped_column(String(10))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Settings, Ticket, Heart, Receipt, Crown, CircleHelp, LogOut } from "lucide-react";
+import { Ticket, Heart, Receipt, Crown, CircleHelp, LogOut } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import MenuRow from "../../components/MenuRow.jsx";
@@ -18,11 +18,7 @@ export default function VisitorProfile() {
 
   return (
     <div className="screen">
-      <PageHeader title="Profile">
-        <button type="button" className="icon-btn" aria-label="Settings">
-          <Settings size={22} />
-        </button>
-      </PageHeader>
+      <PageHeader title="Profile" />
 
       <main className="screen-body host-body">
         <section className="card profile-card">
@@ -31,6 +27,7 @@ export default function VisitorProfile() {
             <div className="greeting" style={{ fontSize: 19 }}>{fullName || "Your profile"}</div>
             <div className="booking-detail" style={{ marginTop: 2 }}>{user?.email}</div>
           </div>
+          {profile?.bio && <p className="profile-bio">{profile.bio}</p>}
           {profile?.interests?.length > 0 && (
             <div className="tag-list">
               {profile.interests.map((t) => (
@@ -40,14 +37,14 @@ export default function VisitorProfile() {
               ))}
             </div>
           )}
-          <button type="button" className="link" style={{ border: 0, background: "none", fontSize: 13 }}>
+          <button type="button" className="link" style={{ border: 0, background: "none", fontSize: 13 }} onClick={() => navigate("/profile/edit")}>
             Edit profile
           </button>
         </section>
 
         <section className="menu-card">
           <MenuRow Icon={Ticket} label="My trips" onClick={() => navigate("/visitor/trips")} />
-          <MenuRow Icon={Heart} label="Saved experiences" />
+          <MenuRow Icon={Heart} label="Saved experiences" onClick={() => navigate("/visitor/saved")} />
           <MenuRow Icon={Receipt} label="Payment history" onClick={() => navigate("/visitor/wallet")} />
           <MenuRow
             Icon={Crown}

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Landmark } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Landmark, ChevronRight } from "lucide-react";
 import BottomSheet from "./BottomSheet.jsx";
 import { api } from "../lib/api.js";
 import { useToast } from "../context/ToastContext.jsx";
@@ -8,9 +9,17 @@ import { money } from "../utils/format.js";
 // Hosts move money to their bank. The notification shows only the amount, never the balance left.
 export default function WithdrawSheet({ balanceCents, onClose, onDone }) {
   const toast = useToast();
+  const navigate = useNavigate();
+  const [payout, setPayout] = useState(undefined); // undefined = loading, null = not added yet
   const [amount, setAmount] = useState(String(Math.floor(balanceCents / 100)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("/me/payout")
+      .then(setPayout)
+      .catch(() => setPayout(null));
+  }, []);
 
   async function withdraw() {
     setError("");
@@ -22,7 +31,7 @@ export default function WithdrawSheet({ balanceCents, onClose, onDone }) {
     setSaving(true);
     try {
       const tx = await api("/wallet/withdraw", { method: "POST", body: { amount_cents: Math.round(rands * 100) } });
-      toast({ amount: money(-tx.amount_cents, { sign: true }), title: "Withdrawal to your bank", detail: "Usually clears within 1 working day" });
+      toast({ amount: money(-tx.amount_cents, { sign: true }), title: `Withdrawal to ${payout.bank} ••${payout.last4}`, detail: "Usually clears within 1 working day" });
       onDone();
     } catch (err) {
       setError(err.message);
@@ -32,11 +41,24 @@ export default function WithdrawSheet({ balanceCents, onClose, onDone }) {
 
   return (
     <BottomSheet title="Withdraw to bank" onClose={onClose}>
-      <div className="option active" style={{ cursor: "default" }}>
+      {payout === null ? (
+        <>
+          <p className="booking-detail" style={{ margin: 0 }}>
+            Add the bank account your money should go to before you withdraw.
+          </p>
+          <button type="button" className="btn-primary" onClick={() => navigate("/host/payout")}>
+            <Landmark size={18} />
+            Add payout details
+          </button>
+        </>
+      ) : (
+      <>
+      <button type="button" className="option active" onClick={() => navigate("/host/payout")}>
         <Landmark size={20} />
-        <span style={{ flex: 1 }}>Your bank account</span>
+        <span style={{ flex: 1, textAlign: "left" }}>{payout ? `${payout.bank} ••${payout.last4}` : "Loading..."}</span>
         <span className="menu-detail">{money(balanceCents)} available</span>
-      </div>
+        <ChevronRight size={16} />
+      </button>
       <div className="field">
         <label htmlFor="w-amount">Amount (R)</label>
         <input id="w-amount" type="number" inputMode="decimal" min={10} value={amount} onChange={(e) => setAmount(e.target.value)} className="amount-input" />
@@ -55,10 +77,12 @@ export default function WithdrawSheet({ balanceCents, onClose, onDone }) {
         </div>
       )}
 
-      <button type="button" className="btn-primary" disabled={saving || balanceCents < 1000} aria-busy={saving} onClick={withdraw}>
+      <button type="button" className="btn-primary" disabled={saving || !payout || balanceCents < 1000} aria-busy={saving} onClick={withdraw}>
         {saving && <span className="spinner" aria-hidden="true" />}
         {saving ? "Sending..." : `Withdraw R${Number(amount) || 0}`}
       </button>
+      </>
+      )}
     </BottomSheet>
   );
 }

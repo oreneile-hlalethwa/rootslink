@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Settings, MapPin, ShieldAlert, ShieldCheck, ChevronRight, BookOpen, Landmark, Star, PiggyBank, CalendarCheck, CircleHelp, LogOut } from "lucide-react";
+import { MapPin, ShieldAlert, ShieldCheck, ChevronRight, BookOpen, Landmark, Star, PiggyBank, CalendarCheck, CircleHelp, LogOut } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import MenuRow from "../../components/MenuRow.jsx";
@@ -30,11 +30,7 @@ export default function HostProfile() {
 
   return (
     <div className="screen">
-      <PageHeader title="Profile">
-        <button type="button" className="icon-btn" aria-label="Settings">
-          <Settings size={22} />
-        </button>
-      </PageHeader>
+      <PageHeader title="Profile" />
 
       <main className="screen-body host-body" style={{ gap: 14 }}>
         <section className="card profile-card">
@@ -48,6 +44,7 @@ export default function HostProfile() {
               </div>
             )}
           </div>
+          {profile?.bio && <p className="profile-bio">{profile.bio}</p>}
           {profile?.offerings?.length > 0 && (
             <div className="tag-list">
               {profile.offerings.map((t) => (
@@ -57,6 +54,9 @@ export default function HostProfile() {
               ))}
             </div>
           )}
+          <button type="button" className="link" style={{ border: 0, background: "none", fontSize: 13 }} onClick={() => navigate("/profile/edit")}>
+            Edit profile
+          </button>
         </section>
 
         {verified ? (
@@ -104,7 +104,7 @@ export default function HostProfile() {
           <MenuRow Icon={CalendarCheck} label="Bookings" onClick={() => navigate("/host/bookings")} />
           <MenuRow Icon={BookOpen} label="Community history" />
           <MenuRow Icon={PiggyBank} label="Money hub" detail="Statements" onClick={() => navigate("/host/money")} />
-          <MenuRow Icon={Landmark} label="Payout details" />
+          <MenuRow Icon={Landmark} label="Payout details" onClick={() => navigate("/host/payout")} />
           <MenuRow Icon={Star} label="Reviews" />
           <MenuRow Icon={CircleHelp} label="Help and support" />
         </section>

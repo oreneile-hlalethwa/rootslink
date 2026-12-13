@@ -32,6 +32,9 @@ import StoryPage from "./pages/StoryPage.jsx";
 import VRPage from "./pages/VRPage.jsx";
 import LessonPage from "./pages/LessonPage.jsx";
 import LessonsManager from "./pages/host/LessonsManager.jsx";
+import EditProfile from "./pages/EditProfile.jsx";
+import Saved from "./pages/visitor/Saved.jsx";
+import Payout from "./pages/host/Payout.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -52,6 +55,7 @@ export default function App() {
         <Route path="/visitor/scan" element={visitor(<ScanPay />)} />
         <Route path="/visitor/wallet" element={visitor(<VisitorWallet />)} />
         <Route path="/visitor/trips" element={visitor(<Trips />)} />
+        <Route path="/visitor/saved" element={visitor(<Saved />)} />
         <Route path="/experience/:id/book" element={visitor(<BookPage />)} />
         <Route path="/visitor/profile" element={visitor(<VisitorProfile />)} />
 
@@ -66,6 +70,7 @@ export default function App() {
         <Route path="/host/bookings" element={host(<HostBookings />)} />
         <Route path="/host/listings/:id/story" element={host(<StoryBuilder />)} />
         <Route path="/host/listings/:id/lessons" element={host(<LessonsManager />)} />
+        <Route path="/host/payout" element={host(<Payout />)} />
         <Route path="/host/posts/new" element={host(<NewPost />)} />
 
         <Route path="/post/:id" element={<ProtectedRoute>{<PostPage />}</ProtectedRoute>} />
@@ -75,6 +80,7 @@ export default function App() {
         <Route path="/experience/:id/story" element={<ProtectedRoute>{<StoryPage />}</ProtectedRoute>} />
         <Route path="/experience/:id/vr" element={<ProtectedRoute>{<VRPage />}</ProtectedRoute>} />
         <Route path="/lesson/:id" element={<ProtectedRoute>{<LessonPage />}</ProtectedRoute>} />
+        <Route path="/profile/edit" element={<ProtectedRoute>{<EditProfile />}</ProtectedRoute>} />
       </Routes>
     </div>
   );
