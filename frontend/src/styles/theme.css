@@ -4373,7 +4373,7 @@ button.sound-opt.on,
   background: radial-gradient(closest-side, rgba(224, 165, 38, 0.28), rgba(224, 165, 38, 0));
 }
 
-.story-ring {
+.story3d-ring {
   position: relative;
   height: 210px;
   transform-style: preserve-3d;

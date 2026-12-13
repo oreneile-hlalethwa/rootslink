@@ -185,7 +185,7 @@ export default function StoryPage() {
         onPointerCancel={onUp}
       >
         <div className="story-glow" aria-hidden="true" />
-        <div ref={ringRef} className="story-ring" style={{ width: CARD_W }}>
+        <div ref={ringRef} className="story3d-ring" style={{ width: CARD_W }}>
           {cards.map((c, i) => (
             <figure key={c.url} className={`story-card3d ${i === front ? "front" : ""}`} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
               <img src={sized(c.url, 400)} alt={c.caption || `Card ${i + 1}`} draggable="false" />
