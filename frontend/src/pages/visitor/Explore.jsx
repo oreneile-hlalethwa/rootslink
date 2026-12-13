@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { APIProvider, Map, AdvancedMarker } from "@vis.gl/react-google-maps";
 import { Search, MapPin, Route, ChevronRight, Star } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
@@ -32,6 +33,7 @@ function useCurrentLocation() {
 }
 
 export default function Explore() {
+  const navigate = useNavigate();
   const centre = useCurrentLocation();
   const [experiences, setExperiences] = useState([]);
   const [filter, setFilter] = useState("All");
@@ -132,7 +134,7 @@ export default function Explore() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {shown.map((e) => (
-              <div key={e.id} className="listing">
+              <button key={e.id} type="button" className="listing" onClick={() => navigate(`/experience/${e.id}`)} style={{ width: "100%", textAlign: "left", font: "inherit", color: "inherit" }}>
                 {e.image_url ? (
                   <img className="listing-photo" src={e.image_url} alt="" style={{ width: 72, height: 72 }} />
                 ) : (
@@ -153,7 +155,7 @@ export default function Explore() {
                     <span className="price">{rand(e.price)}</span>
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}

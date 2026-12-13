@@ -35,8 +35,8 @@ function ExperienceCard({ exp }) {
         </button>
       </div>
 
-      <div className="post-media">
-        {exp.image_url ? <img src={exp.image_url} alt={exp.title} /> : "[EXPERIENCE PHOTO]"}
+      <div className="post-media" onClick={() => navigate(`/experience/${exp.id}`)} style={{ cursor: "pointer" }}>
+        {exp.image_url ? <img src={exp.image_url} alt={exp.title} /> : exp.category}
         {exp.vr_url && (
           <a href={exp.vr_url} target="_blank" rel="noreferrer" className="vr-chip">
             <Eye size={16} />
@@ -62,7 +62,7 @@ function ExperienceCard({ exp }) {
           <MessageSquareText size={16} />
           Ask host
         </button>
-        <button type="button" className="book-btn">
+        <button type="button" className="book-btn" onClick={() => navigate(`/experience/${exp.id}`)}>
           Book · {rand(exp.price)}
         </button>
       </div>

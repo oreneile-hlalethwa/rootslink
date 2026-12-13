@@ -1,7 +1,8 @@
 """Shapes of the data going in and out of the API (like DRF serializers)."""
 
 import uuid
-from datetime import datetime
+import re
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -54,6 +55,23 @@ class ExperienceIn(BaseModel):
     max_guests: int = Field(default=6, ge=1, le=100)
     image_url: str | None = Field(default=None, max_length=500)
     vr_url: str | None = Field(default=None, max_length=500)
+    weekdays: list[int] = Field(default=[0, 1, 2, 3, 4, 5, 6], min_length=1, max_length=7)
+    slot_times: list[str] = Field(default=["09:00"], min_length=1, max_length=8)
+
+    @field_validator("weekdays")
+    @classmethod
+    def valid_days(cls, value: list[int]) -> list[int]:
+        if any(d < 0 or d > 6 for d in value):
+            raise ValueError("Days must be 0 (Monday) to 6 (Sunday)")
+        return sorted(set(value))
+
+    @field_validator("slot_times")
+    @classmethod
+    def valid_times(cls, value: list[str]) -> list[str]:
+        for t in value:
+            if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", t):
+                raise ValueError("Times must look like 09:00")
+        return sorted(set(value))
 
     @field_validator("category")
     @classmethod
@@ -353,4 +371,62 @@ class NotificationOut(BaseModel):
     actor: UserSummary | None = None
     post: PostPreview | None = None
     read: bool
+    created_at: datetime
+
+
+
+# ---------- Bookings ----------
+
+class SlotOut(BaseModel):
+    time: str
+    spots_left: int
+
+
+class DayOut(BaseModel):
+    date: date
+    open: bool
+    slots: list[SlotOut]
+
+
+class AvailabilityOut(BaseModel):
+    max_guests: int
+    booking_fee_cents: int  # 0 for Premium members
+    days: list[DayOut]
+
+
+class BookingIn(BaseModel):
+    experience_id: uuid.UUID
+    date: date
+    time: str = Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+    guests: int = Field(ge=1, le=100)
+    method: str = Field(pattern="^(wallet|card)$")
+    card_id: uuid.UUID | None = None
+
+
+class BookingExperience(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    category: str
+    image_url: str | None = None
+    duration_minutes: int
+
+
+class BookingOut(BaseModel):
+    id: uuid.UUID
+    experience: BookingExperience
+    visitor: UserSummary
+    host: UserSummary
+    date: date
+    time: str
+    guests: int
+    unit_price_cents: int
+    subtotal_cents: int
+    booking_fee_cents: int
+    total_cents: int
+    method: str
+    card_label: str | None = None
+    status: str
+    reference: str
     created_at: datetime

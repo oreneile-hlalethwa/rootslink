@@ -23,7 +23,11 @@ const EMPTY = {
   max_guests: 6,
   image_url: "",
   vr_url: "",
+  weekdays: [0, 1, 2, 3, 4, 5, 6],
+  slot_times: ["09:00"],
 };
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Used for both adding a new experience (/host/listings/new) and editing one (/host/listings/:id/edit)
 export default function ListingForm() {
@@ -49,6 +53,8 @@ export default function ListingForm() {
           max_guests: exp.max_guests,
           image_url: exp.image_url || "",
           vr_url: exp.vr_url || "",
+          weekdays: exp.weekdays || EMPTY.weekdays,
+          slot_times: exp.slot_times || EMPTY.slot_times,
         });
         setStatus(exp.status);
       })
@@ -57,6 +63,23 @@ export default function ListingForm() {
   }, [id, isEdit]);
 
   const update = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const [newTime, setNewTime] = useState("13:00");
+
+  function toggleDay(d) {
+    const has = form.weekdays.includes(d);
+    if (has && form.weekdays.length === 1) return; // keep at least one day
+    setForm({ ...form, weekdays: has ? form.weekdays.filter((x) => x !== d) : [...form.weekdays, d].sort() });
+  }
+
+  function addTime() {
+    if (!newTime || form.slot_times.includes(newTime) || form.slot_times.length >= 8) return;
+    setForm({ ...form, slot_times: [...form.slot_times, newTime].sort() });
+  }
+
+  function removeTime(t) {
+    if (form.slot_times.length === 1) return; // keep at least one time
+    setForm({ ...form, slot_times: form.slot_times.filter((x) => x !== t) });
+  }
 
   async function save(publish) {
     setError("");
@@ -147,6 +170,35 @@ export default function ListingForm() {
               <label htmlFor="x-guests">Max guests</label>
               <input id="x-guests" type="number" inputMode="numeric" min={1} max={100} value={form.max_guests} onChange={update("max_guests")} required />
             </div>
+          </div>
+
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Days you're open</legend>
+            <div className="day-picker">
+              {DAYS.map((label, d) => (
+                <button key={label} type="button" className={form.weekdays.includes(d) ? "on" : ""} aria-pressed={form.weekdays.includes(d)} onClick={() => toggleDay(d)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="field">
+            <label htmlFor="x-time">Start times</label>
+            <div className="time-tags">
+              {form.slot_times.map((t) => (
+                <button key={t} type="button" className="time-tag" onClick={() => removeTime(t)} aria-label={`Remove ${t}`}>
+                  {t} ×
+                </button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input id="x-time" type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} style={{ flex: 1 }} />
+              <button type="button" className="btn-light" style={{ width: "auto", padding: "0 18px" }} onClick={addTime}>
+                Add time
+              </button>
+            </div>
+            <span className="field-hint">Visitors pick one of these times. Each time takes up to your max guests.</span>
           </div>
 
           <div className="field">

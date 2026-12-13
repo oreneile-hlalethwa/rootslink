@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -57,6 +57,9 @@ class Experience(Base):
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     vr_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[str] = mapped_column(String(10), default="draft")  # draft or live
+    # When visitors can book: days of the week (0 = Monday) and start times like "09:00"
+    weekdays: Mapped[list] = mapped_column(JSONB, default=lambda: [0, 1, 2, 3, 4, 5, 6])
+    slot_times: Mapped[list] = mapped_column(JSONB, default=lambda: ["09:00"])
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -286,3 +289,37 @@ class Notification(Base):
 
     actor: Mapped["Profile | None"] = relationship(foreign_keys=[actor_id], lazy="joined")
     post: Mapped["Post | None"] = relationship(lazy="joined")
+
+
+
+# ---------- Bookings ----------
+
+class Booking(Base):
+    """A visitor's booking of an experience on a date and time.
+    Money is taken when the visitor requests and given back if the host declines or the visitor cancels.
+    The host is paid (minus the 5% fee) when they accept."""
+
+    __tablename__ = "bookings"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    experience_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiences.id", ondelete="CASCADE"), index=True
+    )
+    visitor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    host_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    time: Mapped[str] = mapped_column(String(5))
+    guests: Mapped[int] = mapped_column(Integer)
+    unit_price_cents: Mapped[int] = mapped_column(BigInteger)
+    subtotal_cents: Mapped[int] = mapped_column(BigInteger)
+    booking_fee_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_cents: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[str] = mapped_column(String(10))  # wallet or card
+    card_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="requested")  # requested, confirmed, declined, cancelled
+    reference: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    experience: Mapped["Experience"] = relationship(lazy="joined")
+    visitor: Mapped["Profile"] = relationship(foreign_keys=[visitor_id], lazy="joined")

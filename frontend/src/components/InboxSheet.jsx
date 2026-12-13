@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Heart, MessageCircle, AtSign, Send, Wallet } from "lucide-react";
+import { Heart, MessageCircle, AtSign, Send, Wallet, CalendarCheck } from "lucide-react";
 import BottomSheet from "./BottomSheet.jsx";
 import Avatar from "./Avatar.jsx";
 import { api } from "../lib/api.js";
@@ -8,7 +8,7 @@ import { sized } from "../lib/upload.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo } from "../utils/format.js";
 
-const ICONS = { like: Heart, comment: MessageCircle, mention: AtSign, share: Send, payment: Wallet };
+const ICONS = { like: Heart, comment: MessageCircle, mention: AtSign, share: Send, payment: Wallet, booking: CalendarCheck };
 
 // The bell: likes, comments, tags, shared posts and payments. Opening it marks them as read.
 export default function InboxSheet({ onClose }) {
@@ -30,6 +30,7 @@ export default function InboxSheet({ onClose }) {
     onClose();
     if (n.post) navigate(`/post/${n.post.id}`);
     else if (n.kind === "payment") navigate(`/${role}/wallet`);
+    else if (n.kind === "booking") navigate(role === "host" ? "/host/bookings" : "/visitor/trips");
   }
 
   return (

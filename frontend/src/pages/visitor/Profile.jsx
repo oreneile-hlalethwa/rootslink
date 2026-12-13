@@ -46,7 +46,7 @@ export default function VisitorProfile() {
         </section>
 
         <section className="menu-card">
-          <MenuRow Icon={Ticket} label="My trips" />
+          <MenuRow Icon={Ticket} label="My trips" onClick={() => navigate("/visitor/trips")} />
           <MenuRow Icon={Heart} label="Saved experiences" />
           <MenuRow Icon={Receipt} label="Payment history" onClick={() => navigate("/visitor/wallet")} />
           <MenuRow

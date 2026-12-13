@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.models import Card, PaymentRequest, Post, PostLike, Profile, Transaction, Wallet
+from app.models import Booking, Card, PaymentRequest, Post, PostLike, Profile, Transaction, Wallet
 from app.notify import notify
 from app.routers.me import _get_or_create_profile, ensure_pay_code
 from app.schemas import (
@@ -444,5 +444,6 @@ def host_summary(token: dict = Depends(current_user), db: Session = Depends(get_
         "week_count": week_count,
         "likes": likes,
         "posts": posts,
+        "booking_requests": db.scalar(select(func.count()).select_from(Booking).where(Booking.host_id == me.id, Booking.status == "requested")),
         "recent": [TransactionOut.model_validate(t).model_dump(mode="json") for t in recent],
     }

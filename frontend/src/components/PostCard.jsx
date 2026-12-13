@@ -111,7 +111,7 @@ export default function PostCard({ post, onDeleted }) {
           </button>
         )}
         {post.experience && post.experience.status === "live" && profile?.role === "visitor" && (
-          <button type="button" className="book-btn" onClick={() => toast({ title: post.experience.title, detail: "Booking opens in the next update" })}>
+          <button type="button" className="book-btn" onClick={() => navigate(`/experience/${post.experience.id}`)}>
             Book · {rand(post.experience.price)}
           </button>
         )}
@@ -134,7 +134,7 @@ export default function PostCard({ post, onDeleted }) {
           </button>
         )}
         {post.experience && (
-          <Link to={profile?.role === "host" ? "/host/listings" : "/visitor/explore"} className="post-exp-link">
+          <Link to={`/experience/${post.experience.id}`} className="post-exp-link">
             {post.experience.title}
           </Link>
         )}

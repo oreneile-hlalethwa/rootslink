@@ -1,7 +1,7 @@
-import { ArrowDownLeft, ArrowUpRight, Crown, Landmark, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Crown, Landmark, Plus, CalendarCheck, Undo2 } from "lucide-react";
 import { money, dateTime } from "../utils/format.js";
 
-const ICONS = { topup: Plus, received: ArrowDownLeft, payment: ArrowUpRight, withdrawal: Landmark, subscription: Crown };
+const ICONS = { topup: Plus, received: ArrowDownLeft, payment: ArrowUpRight, withdrawal: Landmark, subscription: Crown, booking: CalendarCheck, refund: Undo2 };
 
 // List of wallet transactions. Card charges (like Premium by card) are shown in grey: they don't touch the wallet balance.
 export default function TransactionList({ transactions, empty = "No activity yet." }) {

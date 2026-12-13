@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { QrCode, TrendingUp, TrendingDown, Lightbulb, ImagePlus, ChevronRight, ArrowDownLeft } from "lucide-react";
+import { QrCode, TrendingUp, TrendingDown, Lightbulb, ImagePlus, ChevronRight, ArrowDownLeft, CalendarCheck } from "lucide-react";
 import TopBar from "../../components/TopBar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
@@ -51,6 +51,22 @@ export default function HostHome() {
           </span>
           <ChevronRight size={18} />
         </button>
+
+        {summary?.booking_requests > 0 && (
+          <button type="button" className="banner dark" onClick={() => navigate("/host/bookings")}>
+            <span className="banner-icon" style={{ background: "#E0A526", color: "#1F1F1F" }}>
+              <CalendarCheck size={20} />
+            </span>
+            <span style={{ flex: 1, textAlign: "left" }}>
+              <b>
+                {summary.booking_requests} booking {summary.booking_requests === 1 ? "request" : "requests"}
+              </b>
+              <br />
+              Accept or decline within 24 hours
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        )}
 
         {error && <div className="form-message error">{error}</div>}
 
