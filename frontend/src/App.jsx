@@ -27,6 +27,8 @@ import ExperiencePage from "./pages/ExperiencePage.jsx";
 import BookPage from "./pages/visitor/BookPage.jsx";
 import Trips from "./pages/visitor/Trips.jsx";
 import HostBookings from "./pages/host/Bookings.jsx";
+import StoryBuilder from "./pages/host/StoryBuilder.jsx";
+import StoryPage from "./pages/StoryPage.jsx";
 
 // Shorthand: only logged-in users with this role can open the page
 const visitor = (page) => <ProtectedRoute role="visitor">{page}</ProtectedRoute>;
@@ -59,12 +61,14 @@ export default function App() {
         <Route path="/host/profile" element={host(<HostProfile />)} />
         <Route path="/host/money" element={host(<HostMoney />)} />
         <Route path="/host/bookings" element={host(<HostBookings />)} />
+        <Route path="/host/listings/:id/story" element={host(<StoryBuilder />)} />
         <Route path="/host/posts/new" element={host(<NewPost />)} />
 
         <Route path="/post/:id" element={<ProtectedRoute>{<PostPage />}</ProtectedRoute>} />
         <Route path="/messages" element={<ProtectedRoute>{<Messages />}</ProtectedRoute>} />
         <Route path="/messages/:userId" element={<ProtectedRoute>{<Chat />}</ProtectedRoute>} />
         <Route path="/experience/:id" element={<ProtectedRoute>{<ExperiencePage />}</ProtectedRoute>} />
+        <Route path="/experience/:id/story" element={<ProtectedRoute>{<StoryPage />}</ProtectedRoute>} />
       </Routes>
     </div>
   );

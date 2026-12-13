@@ -60,6 +60,10 @@ class Experience(Base):
     # When visitors can book: days of the week (0 = Monday) and start times like "09:00"
     weekdays: Mapped[list] = mapped_column(JSONB, default=lambda: [0, 1, 2, 3, 4, 5, 6])
     slot_times: Mapped[list] = mapped_column(JSONB, default=lambda: ["09:00"])
+    # Up to 10 uploaded photos; the first is the cover (also kept in image_url for older screens)
+    photos: Mapped[list] = mapped_column(JSONB, default=list)
+    # The 4D Story: {"cards": [{"url", "caption"}], "voice_url", "sound_url", "sound_name"}
+    story: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

@@ -55,6 +55,7 @@ class ExperienceIn(BaseModel):
     max_guests: int = Field(default=6, ge=1, le=100)
     image_url: str | None = Field(default=None, max_length=500)
     vr_url: str | None = Field(default=None, max_length=500)
+    photos: list[str] = Field(default=[], max_length=10)
     weekdays: list[int] = Field(default=[0, 1, 2, 3, 4, 5, 6], min_length=1, max_length=7)
     slot_times: list[str] = Field(default=["09:00"], min_length=1, max_length=8)
 
@@ -105,6 +106,7 @@ class ExperienceOut(ExperienceIn):
     status: str
     host: HostSummary
     created_at: datetime | None = None
+    story: dict | None = None
 
 
 
@@ -214,7 +216,7 @@ class PayRequestOut(BaseModel):
 # ---------- Uploads and social ----------
 
 class UploadSignIn(BaseModel):
-    kind: str = Field(pattern="^(post|avatar)$")
+    kind: str = Field(pattern="^(post|avatar|experience|audio)$")
 
 
 class UploadSignOut(BaseModel):
@@ -430,3 +432,25 @@ class BookingOut(BaseModel):
     status: str
     reference: str
     created_at: datetime
+
+
+
+# ---------- 4D Story ----------
+
+class StoryCard(BaseModel):
+    url: str = Field(max_length=500)
+    caption: str = Field(default="", max_length=120)
+
+
+class StoryIn(BaseModel):
+    cards: list[StoryCard] = Field(min_length=4, max_length=8)
+    voice_url: str | None = Field(default=None, max_length=500)
+    sound_url: str | None = Field(default=None, max_length=500)
+    sound_name: str | None = Field(default=None, max_length=60)
+
+
+class SoundOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    url: str

@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Globe, RotateCw } from "lucide-react";
+import PhotoUploader from "../../components/PhotoUploader.jsx";
+import { uploadMedia } from "../../lib/upload.js";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/PageHeader.jsx";
 import { api } from "../../lib/api.js";
@@ -25,6 +28,7 @@ const EMPTY = {
   vr_url: "",
   weekdays: [0, 1, 2, 3, 4, 5, 6],
   slot_times: ["09:00"],
+  photos: [],
 };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -55,7 +59,9 @@ export default function ListingForm() {
           vr_url: exp.vr_url || "",
           weekdays: exp.weekdays || EMPTY.weekdays,
           slot_times: exp.slot_times || EMPTY.slot_times,
+          photos: exp.photos || [],
         });
+        setStoryCount(exp.story?.cards?.length || 0);
         setStatus(exp.status);
       })
       .catch((e) => setError(e.message))
@@ -64,6 +70,29 @@ export default function ListingForm() {
 
   const update = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const [newTime, setNewTime] = useState("13:00");
+  const [storyCount, setStoryCount] = useState(0);
+  const [vrProgress, setVrProgress] = useState(null);
+  const vrRef = useRef(null);
+
+  async function uploadVr(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      setError("360 videos can be up to 100MB.");
+      return;
+    }
+    setError("");
+    setVrProgress(0);
+    try {
+      const media = await uploadMedia(file, "experience", setVrProgress);
+      setForm((f) => ({ ...f, vr_url: media.url }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setVrProgress(null);
+    }
+  }
 
   function toggleDay(d) {
     const has = form.weekdays.includes(d);
@@ -201,19 +230,53 @@ export default function ListingForm() {
             <span className="field-hint">Visitors pick one of these times. Each time takes up to your max guests.</span>
           </div>
 
-          <div className="field">
-            <label htmlFor="x-img">
-              Photo link <span className="optional">(optional)</span>
-            </label>
-            <input id="x-img" type="url" placeholder="Paste an image link" value={form.image_url} onChange={update("image_url")} />
-            <span className="field-hint">Photo uploads come next. For now you can paste a link to an image.</span>
-          </div>
+          <PhotoUploader photos={form.photos} onChange={(photos) => setForm((f) => ({ ...f, photos }))} />
 
           <div className="field">
-            <label htmlFor="x-vr">
-              VR or 360° video link <span className="optional">(optional)</span>
-            </label>
-            <input id="x-vr" type="url" placeholder="Paste a video link" value={form.vr_url} onChange={update("vr_url")} />
+            <span style={{ fontSize: 13, fontWeight: 600 }}>
+              360 VR video <span className="optional">(optional, needs a 360 camera)</span>
+            </span>
+            {form.vr_url ? (
+              <div className="file-row">
+                <Globe size={18} />
+                <span style={{ flex: 1 }}>360 video uploaded</span>
+                <button type="button" className="mini-btn" onClick={() => setForm((f) => ({ ...f, vr_url: "" }))}>
+                  Remove
+                </button>
+              </div>
+            ) : vrProgress !== null ? (
+              <div className="file-row">
+                <Globe size={18} />
+                <span style={{ flex: 1 }}>Uploading 360 video...</span>
+                <b>{vrProgress}%</b>
+              </div>
+            ) : (
+              <button type="button" className="btn-light" onClick={() => vrRef.current.click()}>
+                <Globe size={18} />
+                Upload a 360 video
+              </button>
+            )}
+            <input ref={vrRef} type="file" accept="video/*" hidden onChange={uploadVr} />
+            <span className="field-hint">Visitors get a free 30 second preview. The full tour is for Premium members.</span>
+          </div>
+
+          <div className="story-card">
+            <span className="story-card-icon">
+              <RotateCw size={20} />
+            </span>
+            <span style={{ flex: 1 }}>
+              <b>4D Story</b>
+              <span>{storyCount ? `${storyCount} cards saved` : "Photos and your voice on a spinning ring. Free for visitors to watch."}</span>
+            </span>
+            {isEdit ? (
+              <button type="button" className="mini-btn" onClick={() => navigate(`/host/listings/${id}/story`)}>
+                {storyCount ? "Edit" : "Build"}
+              </button>
+            ) : (
+              <span className="mention-role" style={{ maxWidth: 90, textAlign: "right" }}>
+                Save first
+              </span>
+            )}
           </div>
         </div>
 

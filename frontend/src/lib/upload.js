@@ -43,3 +43,12 @@ export function sized(url, width) {
   if (!url || !url.includes("/upload/")) return url;
   return url.replace("/upload/", `/upload/c_limit,w_${width},q_auto,f_auto/`);
 }
+
+// Sounds and voice notes play 2 minutes at most. Cloudinary cuts the copy it sends (du_120);
+// the original file is never changed. Players also stop at 2:00 in case a link isn't from Cloudinary.
+export const MAX_SOUND_SECONDS = 120;
+
+export function capped(url) {
+  if (!url || !url.includes("/upload/") || url.includes("/upload/du_")) return url;
+  return url.replace("/upload/", `/upload/du_${MAX_SOUND_SECONDS}/`);
+}

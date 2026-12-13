@@ -51,10 +51,10 @@ def sign_upload(data: UploadSignIn, token: dict = Depends(current_user), db: Ses
     me = _get_or_create_profile(token, db)
     if not cloudinary_ready():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Uploads aren't set up yet")
-    if data.kind == "post" and me.role != "host":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts can post")
+    if data.kind in ("post", "experience", "audio") and me.role != "host":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only hosts can upload this")
 
-    folder = f"rootslink/{data.kind}s/{me.id}"
+    folder = f"rootslink/{'audio' if data.kind == 'audio' else data.kind + 's'}/{me.id}"
     timestamp = int(time.time())
     to_sign = f"folder={folder}&timestamp={timestamp}{settings.cloudinary_api_secret}"
     return UploadSignOut(

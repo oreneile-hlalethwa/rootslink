@@ -18,6 +18,7 @@ export default function ExperiencePage() {
   const { profile, role } = useAuth();
   const [exp, setExp] = useState(null);
   const [nextDate, setNextDate] = useState(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -44,12 +45,18 @@ export default function ExperiencePage() {
   const mine = profile?.id === host.id;
   const place = [host.community, host.province].filter(Boolean).join(", ");
   const soon = (what) => toast({ title: what, detail: "Coming in the next update" });
+  const photos = exp.photos?.length ? exp.photos : exp.image_url ? [exp.image_url] : [];
+  const open4D = () => (exp.story ? navigate(`/experience/${exp.id}/story`) : toast({ title: "No 4D Story yet", detail: "This host hasn't made one" }));
 
   return (
     <div className="exp-screen">
       <section className="exp-hero" aria-label="Experience media">
-        {exp.image_url ? (
-          <img src={sized(exp.image_url, 900)} alt={exp.title} />
+        {photos.length ? (
+          <div className="exp-photos" onScroll={(e) => setPhotoIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+            {photos.map((p, i) => (
+              <img key={p} src={sized(p, 900)} alt={i === 0 ? exp.title : `${exp.title}, photo ${i + 1}`} loading={i ? "lazy" : "eager"} />
+            ))}
+          </div>
         ) : (
           <div className="exp-hero-empty">
             <Image size={40} />
@@ -59,6 +66,11 @@ export default function ExperiencePage() {
         <button type="button" className="exp-round" style={{ left: 14 }} aria-label="Back" onClick={() => navigate(-1)}>
           <ChevronLeft size={22} />
         </button>
+        {photos.length > 1 && (
+          <span className="exp-count">
+            {photoIndex + 1} / {photos.length}
+          </span>
+        )}
         <nav className="exp-tabs" aria-label="Media">
           <button type="button" className="on" aria-current="true">
             <Image size={15} />
@@ -68,7 +80,7 @@ export default function ExperiencePage() {
             <Globe size={15} />
             360 VR
           </button>
-          <button type="button" onClick={() => soon("4D Story")}>
+          <button type="button" onClick={open4D}>
             <RotateCw size={15} />
             4D Story
           </button>
