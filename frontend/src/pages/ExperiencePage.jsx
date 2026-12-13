@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Image, Globe, RotateCw, MapPin, BadgeCheck, MessageSquareText, Clock, Users, CalendarDays, Pencil } from "lucide-react";
+import { ChevronLeft, Image, Globe, RotateCw, MapPin, BadgeCheck, MessageSquareText, Clock, Users, CalendarDays, Pencil, Lock, PlayCircle, Crown } from "lucide-react";
+import GoPremiumSheet from "../components/GoPremiumSheet.jsx";
 import Avatar from "../components/Avatar.jsx";
 import { api } from "../lib/api.js";
 import { sized } from "../lib/upload.js";
@@ -19,16 +20,27 @@ export default function ExperiencePage() {
   const [exp, setExp] = useState(null);
   const [nextDate, setNextDate] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [lessons, setLessons] = useState(null);
+  const [premiumSheet, setPremiumSheet] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     api(`/experiences/${id}`)
-      .then(setExp)
+      .then((e) => {
+        setExp(e);
+        if (e.kind === "online") loadLessons();
+      })
       .catch((err) => setError(err.message));
     api(`/experiences/${id}/availability?days=30`)
       .then((a) => setNextDate(a.days.find((d) => d.open)?.date || ""))
       .catch(() => setNextDate(""));
-  }, [id]);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function loadLessons() {
+    api(`/experiences/${id}/lessons`)
+      .then(setLessons)
+      .catch(() => setLessons([]));
+  }
 
   if (error) {
     return (
@@ -44,7 +56,10 @@ export default function ExperiencePage() {
   const host = exp.host;
   const mine = profile?.id === host.id;
   const place = [host.community, host.province].filter(Boolean).join(", ");
-  const soon = (what) => toast({ title: what, detail: "Coming in the next update" });
+  const soon = (what) => toast({ title: what, detail: "This host hasn't added one" });
+  const online = exp.kind === "online";
+  const premium = Boolean(profile?.premium_until && new Date(profile.premium_until) > new Date());
+  const firstOpen = lessons?.find((l) => !l.locked);
   const photos = exp.photos?.length ? exp.photos : exp.image_url ? [exp.image_url] : [];
   const open4D = () => (exp.story ? navigate(`/experience/${exp.id}/story`) : toast({ title: "No 4D Story yet", detail: "This host hasn't made one" }));
 
@@ -76,7 +91,7 @@ export default function ExperiencePage() {
             <Image size={15} />
             Photos
           </button>
-          <button type="button" onClick={() => soon("360 VR tour")}>
+          <button type="button" onClick={() => (exp.vr_url ? navigate(`/experience/${exp.id}/vr`) : soon("No 360 tour yet"))}>
             <Globe size={15} />
             360 VR
           </button>
@@ -91,7 +106,7 @@ export default function ExperiencePage() {
         <div>
           <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
             <span className="pill ochre">{exp.category}</span>
-            <span className="pill green">Visit in person</span>
+            <span className="pill green">{online ? "Learn online" : "Visit in person"}</span>
           </div>
           <h1 className="exp-title">{exp.title}</h1>
           {place && (
@@ -119,6 +134,23 @@ export default function ExperiencePage() {
           )}
         </div>
 
+        {online ? (
+          <section aria-label="Lessons" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 15 }}>Lessons</h2>
+            {lessons === null && <div className="mention-role">Loading lessons...</div>}
+            {lessons?.length === 0 && <div className="mention-role">No lessons yet.</div>}
+            {lessons?.map((l, i) => (
+              <button key={l.id} type="button" className="lesson-row" onClick={() => (l.locked ? setPremiumSheet(true) : navigate(`/lesson/${l.id}`))}>
+                <span className="lesson-num">{i + 1}</span>
+                <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+                  <b>{l.title}</b>
+                  <span className="mention-role">{l.duration_seconds >= 60 ? `${Math.round(l.duration_seconds / 60)} min` : `${l.duration_seconds} sec`}</span>
+                </span>
+                {l.is_free ? <span className="pill green">Free</span> : l.locked ? <span className="lock-pill"><Lock size={12} />Premium</span> : <PlayCircle size={22} color="#B04E26" />}
+              </button>
+            ))}
+          </section>
+        ) : (
         <div className="exp-facts">
           <div>
             <Clock size={16} />
@@ -136,6 +168,7 @@ export default function ExperiencePage() {
             <b>{nextDate === null ? "..." : nextDate ? dayName(nextDate) : "None yet"}</b>
           </div>
         </div>
+        )}
 
         {exp.description && (
           <section>
@@ -147,20 +180,58 @@ export default function ExperiencePage() {
 
       <footer className="exp-bar">
         <span style={{ flex: 1 }}>
-          <span className="exp-price">{rand(exp.price)}</span>
-          <span className="mention-role">per person</span>
+          {online ? (
+            <>
+              <span className="exp-price">{premium ? "Premium" : firstOpen ? "Free to start" : "R49 / month"}</span>
+              <span className="mention-role">{premium ? "Every lesson unlocked" : "All lessons with Premium"}</span>
+            </>
+          ) : (
+            <>
+              <span className="exp-price">{rand(exp.price)}</span>
+              <span className="mention-role">per person</span>
+            </>
+          )}
         </span>
         {mine ? (
+          <>
+            {online && (
+              <button type="button" className="vr-ghost" style={{ background: "var(--cream)", color: "var(--text)" }} onClick={() => navigate(`/host/listings/${exp.id}/lessons`)}>
+                Lessons
+              </button>
+            )}
           <button type="button" className="exp-book" onClick={() => navigate(`/host/listings/${exp.id}/edit`)}>
             <Pencil size={18} />
             Edit
           </button>
+          </>
+        ) : online ? (
+          firstOpen ? (
+            <button type="button" className="exp-book" onClick={() => navigate(`/lesson/${firstOpen.id}`)}>
+              <PlayCircle size={18} />
+              {premium ? "Start learning" : "Watch free lesson"}
+            </button>
+          ) : (
+            <button type="button" className="exp-book" onClick={() => setPremiumSheet(true)}>
+              <Crown size={18} />
+              Go Premium
+            </button>
+          )
         ) : role === "visitor" ? (
           <button type="button" className="exp-book" onClick={() => navigate(`/experience/${exp.id}/book`)} disabled={nextDate === ""}>
             {nextDate === "" ? "No dates yet" : "Book"}
           </button>
         ) : null}
       </footer>
+
+      {premiumSheet && (
+        <GoPremiumSheet
+          onClose={() => setPremiumSheet(false)}
+          onDone={() => {
+            setPremiumSheet(false);
+            loadLessons();
+          }}
+        />
+      )}
     </div>
   );
 }

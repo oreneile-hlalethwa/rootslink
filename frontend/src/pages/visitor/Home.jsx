@@ -63,7 +63,7 @@ function ExperienceCard({ exp }) {
           Ask host
         </button>
         <button type="button" className="book-btn" onClick={() => navigate(`/experience/${exp.id}`)}>
-          Book · {rand(exp.price)}
+          {exp.kind === "online" ? "Watch lessons" : `Book · ${rand(exp.price)}`}
         </button>
       </div>
 

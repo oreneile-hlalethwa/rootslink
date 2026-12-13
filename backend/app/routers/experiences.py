@@ -85,6 +85,7 @@ def list_categories():
 @router.get("", response_model=list[ExperienceOut])
 def list_live_experiences(
     category: str | None = None,
+    kind: str | None = None,
     token: dict = Depends(current_user),
     db: Session = Depends(get_db),
 ):
@@ -92,6 +93,8 @@ def list_live_experiences(
     query = select(Experience).where(Experience.status == "live").order_by(Experience.created_at.desc())
     if category:
         query = query.where(Experience.category == category)
+    if kind in ("visit", "online"):
+        query = query.where(Experience.kind == kind)
     return db.scalars(query).all()
 
 

@@ -50,6 +50,7 @@ class ExperienceIn(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
     category: str
+    kind: str = Field(default="visit", pattern="^(visit|online)$")
     price: int = Field(ge=0, le=100000)
     duration_minutes: int = Field(default=60, ge=15, le=1440)
     max_guests: int = Field(default=6, ge=1, le=100)
@@ -454,3 +455,35 @@ class SoundOut(BaseModel):
     name: str
     category: str
     url: str
+
+
+
+# ---------- Learn online ----------
+
+class LessonIn(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    needs: str = Field(default="", max_length=300)
+    video_url: str = Field(max_length=500)
+    duration_seconds: int = Field(default=0, ge=0, le=6 * 3600)
+    is_free: bool = False
+
+
+class LessonOut(BaseModel):
+    id: uuid.UUID
+    experience_id: uuid.UUID
+    title: str
+    needs: str
+    duration_seconds: int
+    position: int
+    is_free: bool
+    locked: bool  # true when it needs Premium and this person doesn't have it
+    video_url: str | None = None  # left out when locked
+
+
+class LessonDetail(LessonOut):
+    experience_title: str
+    host: UserSummary
+
+
+class WatchIn(BaseModel):
+    seconds: int = Field(ge=1, le=60)

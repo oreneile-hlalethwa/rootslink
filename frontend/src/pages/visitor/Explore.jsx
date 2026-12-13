@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { APIProvider, Map, AdvancedMarker } from "@vis.gl/react-google-maps";
-import { Search, MapPin, Route, ChevronRight, Star } from "lucide-react";
+import { Search, MapPin, Route, ChevronRight, Star, MonitorPlay, Crown } from "lucide-react";
+import GoPremiumSheet from "../../components/GoPremiumSheet.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import { api } from "../../lib/api.js";
@@ -39,13 +41,18 @@ export default function Explore() {
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [mode, setMode] = useState("visit"); // visit or online
+  const [premiumSheet, setPremiumSheet] = useState(false);
+  const { profile } = useAuth();
+  const premium = Boolean(profile?.premium_until && new Date(profile.premium_until) > new Date());
 
   useEffect(() => {
-    api("/experiences")
+    setLoading(true);
+    api(`/experiences?kind=${mode}`)
       .then(setExperiences)
       .catch(() => setExperiences([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [mode]);
 
   const q = query.trim().toLowerCase();
   const shown = experiences.filter(
@@ -62,6 +69,17 @@ export default function Explore() {
       <PageHeader title="Explore" />
 
       <main className="screen-body host-body" style={{ gap: 14 }}>
+        <div className="mode-toggle" role="tablist" aria-label="Experience type">
+          <button type="button" role="tab" aria-selected={mode === "visit"} className={mode === "visit" ? "on" : ""} onClick={() => setMode("visit")}>
+            <MapPin size={16} />
+            Visit
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "online"} className={mode === "online" ? "on" : ""} onClick={() => setMode("online")}>
+            <MonitorPlay size={16} />
+            Learn online
+          </button>
+        </div>
+
         <label className="search-box">
           <Search size={20} />
           <input
@@ -88,6 +106,20 @@ export default function Explore() {
           ))}
         </div>
 
+        {mode === "online" ? (
+          <button type="button" className="banner dark" onClick={() => !premium && setPremiumSheet(true)}>
+            <span className="banner-icon" style={{ background: "#E0A526", color: "#1F1F1F" }}>
+              <Crown size={20} />
+            </span>
+            <span style={{ flex: 1, textAlign: "left" }}>
+              <b>{premium ? "You have Premium" : "Learn from hosts at home"}</b>
+              <br />
+              {premium ? "Every lesson is unlocked. Hosts earn each time you watch." : "Every lesson with Premium, R49 a month. Hosts earn each time you watch."}
+            </span>
+            {!premium && <ChevronRight size={18} />}
+          </button>
+        ) : (
+        <>
         <section className="map-box" aria-label="Map of visitor hotspots near you">
           {MAPS_KEY ? (
             <APIProvider apiKey={MAPS_KEY}>
@@ -125,12 +157,15 @@ export default function Explore() {
           <ChevronRight size={18} />
         </button>
 
-        <h2 style={{ margin: "2px 0 0", fontSize: 16 }}>Near you</h2>
+        </>
+        )}
+
+        <h2 style={{ margin: "2px 0 0", fontSize: 16 }}>{mode === "online" ? "Lessons" : "Near you"}</h2>
 
         {loading ? (
           <div className="empty-state">Loading experiences...</div>
         ) : shown.length === 0 ? (
-          <div className="empty-state">No experiences match yet. Try another category.</div>
+          <div className="empty-state">{mode === "online" ? "No lessons yet. Check back soon." : "No experiences match yet. Try another category."}</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {shown.map((e) => (
@@ -145,14 +180,15 @@ export default function Explore() {
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                   <div className="listing-title">{e.title}</div>
                   <div className="booking-detail">
-                    {e.host.full_name} · {duration(e.duration_minutes)}
+                    {e.host.full_name}
+                    {mode === "visit" && ` · ${duration(e.duration_minutes)}`}
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
                     <span className="rating">
                       <Star size={14} fill="#E0A526" color="#E0A526" />
                       New
                     </span>
-                    <span className="price">{rand(e.price)}</span>
+                    <span className="price">{mode === "online" ? "Video lessons" : rand(e.price)}</span>
                   </div>
                 </div>
               </button>
@@ -160,6 +196,8 @@ export default function Explore() {
           </div>
         )}
       </main>
+
+      {premiumSheet && <GoPremiumSheet onClose={() => setPremiumSheet(false)} onDone={() => setPremiumSheet(false)} />}
 
       <BottomNav role="visitor" />
     </div>

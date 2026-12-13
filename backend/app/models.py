@@ -57,6 +57,7 @@ class Experience(Base):
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     vr_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[str] = mapped_column(String(10), default="draft")  # draft or live
+    kind: Mapped[str] = mapped_column(String(10), default="visit")  # visit (book a date) or online (video lessons)
     # When visitors can book: days of the week (0 = Monday) and start times like "09:00"
     weekdays: Mapped[list] = mapped_column(JSONB, default=lambda: [0, 1, 2, 3, 4, 5, 6])
     slot_times: Mapped[list] = mapped_column(JSONB, default=lambda: ["09:00"])
@@ -327,3 +328,38 @@ class Booking(Base):
 
     experience: Mapped["Experience"] = relationship(lazy="joined")
     visitor: Mapped["Profile"] = relationship(foreign_keys=[visitor_id], lazy="joined")
+
+
+
+# ---------- Learn online ----------
+
+class Lesson(Base):
+    """A video lesson inside an online experience. Free lessons anyone can watch; the rest need Premium."""
+
+    __tablename__ = "lessons"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    experience_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiences.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(120))
+    needs: Mapped[str] = mapped_column(String(300), default="")
+    video_url: Mapped[str] = mapped_column(String(500))
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    is_free: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    experience: Mapped["Experience"] = relationship(lazy="joined")
+
+
+class LessonWatch(Base):
+    """How long each person has watched each lesson this month. Hosts are paid from Premium by watch time."""
+
+    __tablename__ = "lesson_watches"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    lesson_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("lessons.id", ondelete="CASCADE"), primary_key=True)
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # 2026-12
+    seconds: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

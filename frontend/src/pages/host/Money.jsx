@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Printer, PiggyBank, Lightbulb, Receipt, TrendingUp, Landmark, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, Printer, PiggyBank, Lightbulb, Receipt, TrendingUp, Landmark, Target, MonitorPlay } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import { api } from "../../lib/api.js";
@@ -37,6 +37,13 @@ export default function HostMoney() {
   const [goalName, setGoalName] = useState(goal?.name || "");
   const [goalAmount, setGoalAmount] = useState(goal ? String(goal.amount) : "");
   const [tip, setTip] = useState(() => new Date().getDate() % TIPS.length);
+  const [lessonEarnings, setLessonEarnings] = useState(null);
+
+  useEffect(() => {
+    api("/host/lesson-earnings")
+      .then(setLessonEarnings)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setStatement(null);
@@ -176,6 +183,37 @@ export default function HostMoney() {
             </>
           )}
         </section>
+
+        {/* ---------- Learn online earnings ---------- */}
+        {lessonEarnings && lessonEarnings.lessons > 0 && (
+          <section className="card no-print" aria-label="Learn online earnings" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="section-head">
+              <h2>Learn online this month</h2>
+            </div>
+            <div className="statement-grid">
+              <div>
+                <span>Watched</span>
+                <b>{lessonEarnings.watch_minutes} min</b>
+              </div>
+              <div>
+                <span>Learners</span>
+                <b>{lessonEarnings.viewers}</b>
+              </div>
+              <div>
+                <span>Your share</span>
+                <b>{lessonEarnings.share_percent}%</b>
+              </div>
+              <div>
+                <span>Estimated earnings</span>
+                <b className="in">{money(lessonEarnings.estimated_cents)}</b>
+              </div>
+            </div>
+            <div className="insight-row">
+              <MonitorPlay size={18} />
+              <span>40% of all Premium money this month is shared between hosts by watch time on Premium lessons. Paid into your wallet at month end.</span>
+            </div>
+          </section>
+        )}
 
         {/* ---------- Insights ---------- */}
         {insight && insight.payments > 0 && (

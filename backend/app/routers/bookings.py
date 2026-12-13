@@ -118,6 +118,8 @@ def request_booking(data: BookingIn, token: dict = Depends(current_user), db: Se
     exp = db.scalars(select(Experience).where(Experience.id == data.experience_id).with_for_update(of=Experience)).unique().first()
     if exp is None or exp.status != "live":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Experience not found")
+    if exp.kind == "online":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This is an online lesson. Watch it instead of booking.")
 
     now = datetime.now(SA_TIME)
     if data.date < now.date() or (data.date == now.date() and data.time <= now.strftime("%H:%M")):

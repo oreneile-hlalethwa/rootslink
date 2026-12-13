@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Globe, RotateCw } from "lucide-react";
+import { Globe, RotateCw, Video } from "lucide-react";
 import PhotoUploader from "../../components/PhotoUploader.jsx";
 import { uploadMedia } from "../../lib/upload.js";
 import { useNavigate, useParams } from "react-router-dom";
@@ -29,6 +29,7 @@ const EMPTY = {
   weekdays: [0, 1, 2, 3, 4, 5, 6],
   slot_times: ["09:00"],
   photos: [],
+  kind: "visit",
 };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -60,6 +61,7 @@ export default function ListingForm() {
           weekdays: exp.weekdays || EMPTY.weekdays,
           slot_times: exp.slot_times || EMPTY.slot_times,
           photos: exp.photos || [],
+          kind: exp.kind || "visit",
         });
         setStoryCount(exp.story?.cards?.length || 0);
         setStatus(exp.status);
@@ -115,7 +117,7 @@ export default function ListingForm() {
     setSaving(true);
     const body = {
       ...form,
-      price: Number(form.price),
+      price: form.kind === "online" ? 0 : Number(form.price),
       duration_minutes: Number(form.duration_minutes),
       max_guests: Number(form.max_guests),
       image_url: form.image_url.trim() || null,
@@ -160,6 +162,17 @@ export default function ListingForm() {
 
       <form className="auth" onSubmit={handleSubmit} style={{ paddingTop: 0 }}>
         <div className="form">
+          <div className="kind-toggle" role="radiogroup" aria-label="Type of experience">
+            <button type="button" role="radio" aria-checked={form.kind === "visit"} className={form.kind === "visit" ? "on" : ""} onClick={() => setForm((f) => ({ ...f, kind: "visit" }))}>
+              <b>Visit in person</b>
+              <span>Visitors book a date and come to you</span>
+            </button>
+            <button type="button" role="radio" aria-checked={form.kind === "online"} className={form.kind === "online" ? "on" : ""} onClick={() => setForm((f) => ({ ...f, kind: "online", price: f.price || "0" }))}>
+              <b>Learn online</b>
+              <span>Video lessons. You earn when Premium members watch</span>
+            </button>
+          </div>
+
           <div className="field">
             <label htmlFor="x-title">Title</label>
             <input id="x-title" type="text" placeholder="What will visitors do?" value={form.title} onChange={update("title")} minLength={3} maxLength={120} required />
@@ -180,6 +193,27 @@ export default function ListingForm() {
             <textarea id="x-desc" placeholder="Describe the experience and the story behind it" value={form.description} onChange={update("description")} maxLength={2000} />
           </div>
 
+          {form.kind === "online" ? (
+            <div className="story-card" style={{ background: "#1F1F1F" }}>
+              <span className="story-card-icon">
+                <Video size={20} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <b>Lessons</b>
+                <span>Upload video lessons. Make the first one free so people can try it.</span>
+              </span>
+              {isEdit ? (
+                <button type="button" className="mini-btn" onClick={() => navigate(`/host/listings/${id}/lessons`)}>
+                  Manage
+                </button>
+              ) : (
+                <span className="mention-role" style={{ maxWidth: 90, textAlign: "right" }}>
+                  Save first
+                </span>
+              )}
+            </div>
+          ) : (
+          <>
           <div className="field-row-3">
             <div className="field">
               <label htmlFor="x-price">Price (R)</label>
@@ -229,6 +263,8 @@ export default function ListingForm() {
             </div>
             <span className="field-hint">Visitors pick one of these times. Each time takes up to your max guests.</span>
           </div>
+          </>
+          )}
 
           <PhotoUploader photos={form.photos} onChange={(photos) => setForm((f) => ({ ...f, photos }))} />
 
